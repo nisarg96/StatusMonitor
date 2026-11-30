@@ -24,4 +24,17 @@ struct SpeedTestArgumentsTests {
     func programNameIgnored() {
         #expect(SpeedTestArguments.isRequested(["--speed-test"]) == false)
     }
+
+    @Test("the flag used as another flag's value is not a speed test request")
+    func flagAsValueIgnored() {
+        #expect(SpeedTestArguments.isRequested(["StatusMonitor", "--snapshot", "--speed-test"]) == false)
+        #expect(SpeedTestArguments.isRequested(["StatusMonitor", "--dump-samples", "--speed-test"]) == false)
+    }
+
+    @Test("an invalid value for another flag is still reported before the flag counts")
+    func invalidValueNotHiddenBySpeedTest() {
+        let arguments = ["StatusMonitor", "--dump-samples", "0", "--speed-test"]
+        #expect(DumpSamplesArguments.parse(arguments) == .failure(.outOfRange))
+        #expect(SnapshotArguments.parse(["StatusMonitor", "--snapshot", "--speed-test"]) == .failure(.missingFolder))
+    }
 }

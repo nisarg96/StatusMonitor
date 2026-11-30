@@ -101,7 +101,7 @@ final class AppleSMCConnection {
      - Returns: The declared type and the value bytes, or nil when the read fails.
      */
     func read(_ key: String, info: KeyInfo) -> (type: String, bytes: [UInt8])? {
-        guard let code = Self.fourCC(key) else { return nil }
+        guard (1...32).contains(info.size), let code = Self.fourCC(key) else { return nil }
         var input = Self.emptyStruct()
         Self.writeU32(&input, 0, code)
         Self.writeU32(&input, 28, UInt32(info.size))

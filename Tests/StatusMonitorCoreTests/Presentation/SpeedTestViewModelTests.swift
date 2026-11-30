@@ -32,19 +32,9 @@ struct SpeedTestViewModelTests {
         }
     }
 
-    private func expectedMessage(for error: SpeedTestError) -> String {
-        switch error {
-        case .offline:
-            return "You appear to be offline."
-        case .serviceUnavailable:
-            return "The speed test service is unavailable right now."
-        case .rateLimited:
-            return "Speed test is cooling down. Try again in a few seconds."
-        case .invalidResponse:
-            return "The speed test got an unexpected response."
-        case .cancelled:
-            return ""
-        }
+    /// Lets the main actor run work that is already queued, without waiting on wall-clock time.
+    private func drainMainActor() async {
+        for _ in 0..<100 { await Task.yield() }
     }
 
     @Test("a run calls the port once and ends with the result")
@@ -69,7 +59,7 @@ struct SpeedTestViewModelTests {
         await settle { model.state == .done(sample) }
         clock.advance(seconds: 5)
         model.run()
-        #expect(model.state == .failed("Speed test is cooling down. Try again in a few seconds."))
+        #expect(model.state == .failed(SpeedTestMessages.cooldown))
         #expect(port.callCount == 1)
     }
 
@@ -135,7 +125,7 @@ struct SpeedTestViewModelTests {
         let model = harness.model
         model.run()
         await settle { model.state != .running(.latency) && model.state != .idle }
-        #expect(model.state == .failed(expectedMessage(for: error)))
+        #expect(model.state == .failed(SpeedTestMessages.message(for: error) ?? ""))
     }
 
     @Test("a cancelled error from the port returns to idle without a message")
@@ -157,7 +147,28 @@ struct SpeedTestViewModelTests {
         await settle { port.callCount == 1 }
         model.cancel()
         await settle { port.returnedCount == 1 }
-        try? await Task.sleep(nanoseconds: 20_000_000)
+        await drainMainActor()
         #expect(model.state == .idle)
+    }
+
+    @Test("a progress update from an earlier phase does not replace a later one")
+    func staleProgressIgnored() async {
+        let harness = makeModel(.hang(progress: [.upload(7), .download(3)]))
+        let model = harness.model
+        model.run()
+        await settle { model.state == .running(.upload(7)) }
+        await drainMainActor()
+        #expect(model.state == .running(.upload(7)))
+        model.cancel()
+    }
+
+    @Test("progress within the same phase keeps updating")
+    func sameProgressPhaseUpdates() async {
+        let harness = makeModel(.hang(progress: [.download(3), .download(9)]))
+        let model = harness.model
+        model.run()
+        await settle { model.state == .running(.download(9)) }
+        #expect(model.state == .running(.download(9)))
+        model.cancel()
     }
 }

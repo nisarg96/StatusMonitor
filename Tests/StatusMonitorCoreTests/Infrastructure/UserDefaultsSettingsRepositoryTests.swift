@@ -4,46 +4,76 @@ import Testing
 
 @Suite("UserDefaultsSettingsRepository")
 struct UserDefaultsSettingsRepositoryTests {
-    /// A throwaway defaults suite so tests never touch the real preferences.
-    private func makeDefaults() -> UserDefaults {
+    /// A throwaway defaults suite so tests never touch the real preferences. The suite is removed afterwards.
+    private func withDefaults(_ body: (UserDefaults) -> Void) {
         let name = "StatusMonitorTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)
-        return defaults
+        defer { defaults.removePersistentDomain(forName: name) }
+        body(defaults)
     }
 
     @Test("empty defaults load the documented defaults")
     func emptyDefaults() {
-        let repo = UserDefaultsSettingsRepository(defaults: makeDefaults())
-        #expect(repo.load() == MetricSettings())
+        withDefaults { defaults in
+            #expect(UserDefaultsSettingsRepository(defaults: defaults).load() == MetricSettings())
+        }
     }
 
-    @Test("save then load round-trips every field, including collector overrides")
+    @Test("save then load round-trips every field, each set to a non-default value")
     func roundTrip() {
-        let defaults = makeDefaults()
-        let writer = UserDefaultsSettingsRepository(defaults: defaults)
-        let original = MetricSettings(
-            showCPU: false,
-            cpuMode: .memoryGB,
-            showNetwork: true,
-            includeLoopback: true,
-            allowedInterfaces: ["en0", "utun3"],
-            collectorOverrides: [.gpu: false, .thermal: true]
-        )
-        writer.save(original)
-
-        let reader = UserDefaultsSettingsRepository(defaults: defaults)
-        #expect(reader.load() == original)
+        withDefaults { defaults in
+            let original = MetricSettings(
+                showCPU: false,
+                cpuMode: .memoryGB,
+                showNetwork: false,
+                showDownload: false,
+                showUpload: false,
+                includeLoopback: true,
+                allowedInterfaces: ["en0", "utun3"],
+                collectorOverrides: [.gpu: false, .thermal: true],
+                hiddenBatteryDetails: [.cycles, .health],
+                hiddenMenuBarItems: [.ram, .gpu],
+                menuBarPriorities: [.cpu: .low, .network: .high],
+                autoCleanEnabled: true,
+                autoCleanThresholdPercent: 90,
+                menuBarItemConfigs: [
+                    .cpu: MenuBarItemConfig(hideWhenIdle: true, idleBelow: 7, alertAbove: 80)
+                ],
+                menuBarOrder: MetricItemID.allCases.reversed(),
+                appearance: .dark
+            )
+            UserDefaultsSettingsRepository(defaults: defaults).save(original)
+            #expect(UserDefaultsSettingsRepository(defaults: defaults).load() == original)
+        }
     }
 
     @Test("unknown collector names in stored preferences are ignored, not crashed on")
     func unknownCollectorIgnored() {
-        let defaults = makeDefaults()
-        defaults.set(
-            ["gpu": false, "holographicDisplay": true],
-            forKey: UserDefaultsSettingsRepository.Key.collectorOverrides)
-        let loaded = UserDefaultsSettingsRepository(defaults: defaults).load()
-        #expect(loaded.collectorOverrides == [.gpu: false])
+        withDefaults { defaults in
+            defaults.set(
+                ["gpu": false, "holographicDisplay": true],
+                forKey: UserDefaultsSettingsRepository.Key.collectorOverrides)
+            let loaded = UserDefaultsSettingsRepository(defaults: defaults).load()
+            #expect(loaded.collectorOverrides == [.gpu: false])
+        }
+    }
+
+    @Test("one wrongly typed entry is dropped without losing the valid ones")
+    func badEntryKeepsOthers() {
+        withDefaults { defaults in
+            defaults.set(["gpu": false, "disk": "yes"], forKey: UserDefaultsSettingsRepository.Key.collectorOverrides)
+            defaults.set(["cpu": "high", "network": 3], forKey: UserDefaultsSettingsRepository.Key.menuBarPriorities)
+            let config = MenuBarItemConfig(hideWhenIdle: true)
+            let encoded = (try? JSONEncoder().encode(config)) ?? Data()
+            defaults.set(
+                ["cpu": encoded, "network": "junk"] as [String: Any],
+                forKey: UserDefaultsSettingsRepository.Key.menuBarItemConfigs)
+            let loaded = UserDefaultsSettingsRepository(defaults: defaults).load()
+            #expect(loaded.collectorOverrides == [.gpu: false])
+            #expect(loaded.menuBarPriorities == [.cpu: .high])
+            #expect(loaded.menuBarItemConfigs == [.cpu: config])
+        }
     }
 }
 

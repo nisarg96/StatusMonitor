@@ -26,7 +26,7 @@ struct SettingsGeneralPane: View {
                     set: { settings.setOpensAtLogin($0) }
                 ))
                 if let error = settings.loginItemError {
-                    Text(error).font(.caption).foregroundStyle(.red)
+                    Text(error).font(.caption).foregroundStyle(PopoverPalette.critical)
                 }
             }
 

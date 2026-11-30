@@ -85,9 +85,23 @@ public final class SpeedTestViewModel: ObservableObject {
         UInt64(cooldownSeconds * 1_000_000_000)
     }
 
+    /**
+     Applies a progress update unless it belongs to an earlier phase than the one already shown.
+
+     Each update arrives in its own task, so they can land out of order. The phase order is latency, download, upload.
+     */
     private func receive(_ progress: SpeedTestProgress, token: Int) {
-        guard token == generation, isRunning else { return }
+        guard token == generation, case let .running(current) = state else { return }
+        guard Self.phaseRank(progress) >= Self.phaseRank(current) else { return }
         state = .running(progress)
+    }
+
+    private static func phaseRank(_ progress: SpeedTestProgress) -> Int {
+        switch progress {
+        case .latency: return 0
+        case .download: return 1
+        case .upload: return 2
+        }
     }
 
     private func finish(_ outcome: SpeedTestState, token: Int) {

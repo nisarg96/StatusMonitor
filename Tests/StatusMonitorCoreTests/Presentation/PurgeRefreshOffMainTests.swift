@@ -40,6 +40,7 @@ private final class GateRunner {
     }
 }
 
+@MainActor
 @Suite("PurgePermissionViewModel.refresh runs off the main thread")
 struct PurgeRefreshOffMainTests {
     @Test("refresh hands the check to the runner and does not call isInstalled on the caller")

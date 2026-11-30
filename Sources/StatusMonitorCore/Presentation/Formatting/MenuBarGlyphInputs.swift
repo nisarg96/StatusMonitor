@@ -36,8 +36,7 @@ struct MenuBarGlyphInputs: Sendable {
 
     /// Used RAM as a percentage of physical RAM. Nil until the Mac's physical memory is known.
     var ramUsedPercent: Double? {
-        guard physicalMemoryBytes > 0 else { return nil }
-        return Double(snapshot.memoryUsedBytes) / Double(physicalMemoryBytes) * 100
+        RAMAlertLevel.usedPercent(usedBytes: snapshot.memoryUsedBytes, physicalBytes: physicalMemoryBytes)
     }
 
     /**

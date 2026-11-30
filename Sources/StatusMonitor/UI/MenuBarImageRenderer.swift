@@ -335,7 +335,7 @@ enum MenuBarImageRenderer {
      */
     private static func symbolImage(_ name: String) -> NSImage? {
         let configuration = NSImage.SymbolConfiguration(pointSize: 12, weight: .regular)
-        return NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(configuration)
+        return NSImage(systemSymbolName: name, accessibilityDescription: name)?.withSymbolConfiguration(configuration)
     }
 
     /**

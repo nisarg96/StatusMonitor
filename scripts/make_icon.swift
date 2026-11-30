@@ -74,17 +74,14 @@ func roundedRect(
 
 /// Draws the top band, its label and the gauge glyph.
 func drawBand(in ctx: CGContext, palette: Palette) {
-    // Top band
     ctx.setFillColor(cgColor(palette.band))
     ctx.addPath(roundedRect(170, 172, 684, 92, 46))
     ctx.fillPath()
 
-    // Band label
     ctx.setFillColor(cgColor(palette.bandInk))
     ctx.addPath(roundedRect(214, 208, 120, 20, 10))
     ctx.fillPath()
 
-    // Gauge glyph: ring centred at (790, 218), r 20, stroke 9
     ctx.setStrokeColor(cgColor(palette.bandInk))
     ctx.setLineWidth(9)
     ctx.strokeEllipse(in: CGRect(x: 770, y: 198, width: 40, height: 40))
@@ -103,19 +100,16 @@ func renderIcon(pixels: Int, palette: Palette) -> CGImage {
 
     ctx.clear(CGRect(x: 0, y: 0, width: pixels, height: pixels))
 
-    // Map the 1024-unit design grid (y down) onto the bitmap.
     let scale = CGFloat(pixels) / 1024
     ctx.translateBy(x: 0, y: CGFloat(pixels))
     ctx.scaleBy(x: scale, y: -scale)
     ctx.setAllowsAntialiasing(true)
     ctx.setShouldAntialias(true)
 
-    // Tile
     ctx.setFillColor(cgColor(palette.tile))
     ctx.addPath(roundedRect(100, 100, 824, 824, 185))
     ctx.fillPath()
 
-    // Edge stroke, inset by 1 unit
     ctx.setStrokeColor(cgColor(palette.edge))
     ctx.setLineWidth(3)
     ctx.addPath(roundedRect(101, 101, 822, 822, 184))
@@ -123,7 +117,6 @@ func renderIcon(pixels: Int, palette: Palette) -> CGImage {
 
     drawBand(in: ctx, palette: palette)
 
-    // Four bars; the last one is the warm colour
     ctx.setFillColor(cgColor(palette.accent))
     ctx.addPath(roundedRect(232, 560, 112, 250, 30))
     ctx.addPath(roundedRect(388, 440, 112, 370, 30))
@@ -133,7 +126,6 @@ func renderIcon(pixels: Int, palette: Palette) -> CGImage {
     ctx.addPath(roundedRect(700, 340, 112, 470, 30))
     ctx.fillPath()
 
-    // Polyline with round caps and joins
     ctx.setStrokeColor(cgColor(palette.line))
     ctx.setLineWidth(14)
     ctx.setLineCap(.round)
@@ -144,7 +136,6 @@ func renderIcon(pixels: Int, palette: Palette) -> CGImage {
     ctx.addLine(to: CGPoint(x: 756, y: 250))
     ctx.strokePath()
 
-    // End dot at (756, 250), r 20
     ctx.setFillColor(cgColor(palette.line))
     ctx.fillEllipse(in: CGRect(x: 736, y: 230, width: 40, height: 40))
 
@@ -166,12 +157,15 @@ func writePNG(_ image: CGImage, to url: URL) {
 
 let fileManager = FileManager.default
 let root = URL(fileURLWithPath: fileManager.currentDirectoryPath)
+guard fileManager.fileExists(atPath: root.appendingPathComponent("Package.swift").path) else {
+    FileHandle.standardError.write(Data("run scripts/make_icon.swift from the repository root\n".utf8))
+    exit(1)
+}
 let supportDir = root.appendingPathComponent("Support")
 let iconsetDir = supportDir.appendingPathComponent("AppIcon.iconset")
 let icnsURL = supportDir.appendingPathComponent("AppIcon.icns")
 let lightURL = supportDir.appendingPathComponent("AppIcon-light.png")
 
-// iconset file name -> pixel size
 let iconsetSizes: [(String, Int)] = [
     ("icon_16x16.png", 16),
     ("icon_16x16@2x.png", 32),
@@ -185,7 +179,6 @@ let iconsetSizes: [(String, Int)] = [
     ("icon_512x512@2x.png", 1024)
 ]
 
-// Start from an empty iconset so stale files cannot linger.
 try? fileManager.removeItem(at: iconsetDir)
 try fileManager.createDirectory(at: iconsetDir, withIntermediateDirectories: true)
 

@@ -6,8 +6,6 @@ import Foundation
  Pure, so the arithmetic is testable. GB here is GiB (1024³ bytes), matching `Format.gib`.
  */
 public enum MemoryCleanSummary {
-    private static let bytesPerGiB = 1_073_741_824.0
-
     /**
      Returns the free memory left when used RAM reaches the threshold.
 
@@ -20,7 +18,7 @@ public enum MemoryCleanSummary {
      */
     public static func freeGiB(thresholdPercent: Int, physicalBytes: UInt64) -> Double {
         let percent = Double(AutoCleanThreshold.snapped(thresholdPercent))
-        return Double(physicalBytes) * (100 - percent) / 100 / bytesPerGiB
+        return Double(physicalBytes) * (100 - percent) / 100 / ByteUnits.gib
     }
 
     /**
@@ -31,7 +29,7 @@ public enum MemoryCleanSummary {
      - Returns: The total, in GiB.
      */
     public static func totalGiB(physicalBytes: UInt64) -> Double {
-        Double(physicalBytes) / bytesPerGiB
+        Double(physicalBytes) / ByteUnits.gib
     }
 
     /**

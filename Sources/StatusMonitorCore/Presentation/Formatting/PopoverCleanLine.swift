@@ -19,8 +19,8 @@ public enum PopoverCleanLine {
      */
     public static func text(latest: RecentClean?, now: Date) -> String? {
         guard let latest else { return nil }
+        guard RecentCleanRows.freedBytes(latest.outcome) != nil else { return nil }
         let freed = RecentCleanRows.freedLabel(latest.outcome)
-        guard freed != "—" else { return nil }
         let minutes = max(0, Int(now.timeIntervalSince(latest.date) / 60))
         return "Last clean freed \(freed), \(minutes) min ago"
     }

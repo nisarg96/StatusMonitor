@@ -28,6 +28,10 @@ enum SettingsPalette {
     static let pillFill = dynamic(light: 0xE3F5EF, dark: 0x173D33)
     /// The text of the "Installed" pill.
     static let pillText = dynamic(light: 0x0A5A46, dark: 0x7FE6C8)
+    /// The History chart's main line. Darker in light mode, so it keeps contrast on white.
+    static let chartPrimary = dynamic(light: 0x0F7A5F, dark: 0x2BD4A4)
+    /// The History chart's second, dashed line. Darker in light mode, so it keeps contrast on white.
+    static let chartSecondary = dynamic(light: 0xB4530F, dark: 0xFF8A3D)
     /// The light menu bar specimen. It is fixed, because the previews show both bar appearances on purpose.
     static let previewLight = Color(nsColor: NSColor(srgbHex: 0xECECEE))
     /// The dark menu bar specimen. It is fixed, because the previews show both bar appearances on purpose.

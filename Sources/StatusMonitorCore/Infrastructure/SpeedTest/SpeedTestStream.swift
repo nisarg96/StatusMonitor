@@ -55,6 +55,22 @@ final class SpeedTestStream: NSObject, URLSessionDataDelegate {
         self.session = Self.makeSession(configuration: configuration, delegate: self)
     }
 
+    /**
+     Decides whether a redirect may be followed. It must stay on the original host and use https.
+
+     - Parameters:
+       - original: The URL the stream was asked to fetch.
+       - target: The URL the server redirects to.
+     - Returns: True only when `target` is https and has the same host as `original`.
+     */
+    static func allowsRedirect(from original: URL, to target: URL?) -> Bool {
+        guard let target, target.scheme?.lowercased() == "https",
+              let host = target.host?.lowercased() else {
+            return false
+        }
+        return host == original.host?.lowercased()
+    }
+
     /// Bytes counted so far. Download bytes count as they arrive. Upload bytes count after the counting delay.
     var countedBytes: Int64 {
         lock.lock()
@@ -246,6 +262,29 @@ final class SpeedTestStream: NSObject, URLSessionDataDelegate {
             lock.unlock()
         }
         completionHandler(failure == nil ? .allow : .cancel)
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        let original: URL
+        switch kind {
+        case let .download(url, _), let .upload(url, _):
+            original = url
+        }
+        guard Self.allowsRedirect(from: original, to: request.url) else {
+            lock.lock()
+            requestFailure = .serviceUnavailable
+            lock.unlock()
+            completionHandler(nil)
+            task.cancel()
+            return
+        }
+        completionHandler(request)
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {

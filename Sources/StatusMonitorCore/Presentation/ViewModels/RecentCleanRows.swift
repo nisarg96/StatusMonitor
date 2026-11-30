@@ -50,9 +50,6 @@ public struct RecentCleanRow: Equatable, Sendable {
 
 /// Builds the rows for the recent-cleans list.
 public enum RecentCleanRows {
-    private static let bytesPerMiB = 1024.0 * 1024
-    private static let bytesPerGiB = 1024.0 * 1024 * 1024
-
     /**
      Builds one row per clean, in the order given.
 
@@ -88,20 +85,32 @@ public enum RecentCleanRows {
     }
 
     /**
+     Returns the memory a clean freed, in bytes.
+
+     - Parameters:
+       - outcome: The clean's outcome.
+     - Returns: The bytes freed, never negative, or nil when the clean was skipped or not measured.
+     */
+    public static func freedBytes(_ outcome: CleanOutcome) -> Double? {
+        guard outcome.skippedReason == nil, let delta = outcome.totalDeltaBytes else { return nil }
+        return Double(max(0, delta))
+    }
+
+    /**
      Returns the memory a clean freed, formatted in GB or MB.
 
-     Skipped or unmeasured cleans show a dash. A negative change shows as zero. GB here is GiB.
+     Skipped or unmeasured cleans show a dash. A negative change shows as zero. GB here is GiB. A value that rounds
+     to 1024 MB shows as 1.0 GB.
 
      - Parameters:
        - outcome: The clean's outcome.
      - Returns: A string such as "1.2 GB", "512 MB", or "—" for a dash.
      */
     public static func freedLabel(_ outcome: CleanOutcome) -> String {
-        guard outcome.skippedReason == nil, let delta = outcome.totalDeltaBytes else { return "—" }
-        let bytes = Double(max(0, delta))
-        if bytes >= bytesPerGiB {
-            return String(format: "%.1f GB", bytes / bytesPerGiB)
+        guard let bytes = freedBytes(outcome) else { return "—" }
+        if (bytes / ByteUnits.mib).rounded() >= ByteUnits.step {
+            return String(format: "%.1f GB", bytes / ByteUnits.gib)
         }
-        return String(format: "%.0f MB", bytes / bytesPerMiB)
+        return String(format: "%.0f MB", bytes / ByteUnits.mib)
     }
 }

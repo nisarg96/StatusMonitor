@@ -24,6 +24,8 @@ struct ChartHoverChart: View {
     let lines: [ChartLine]
     /// Fixed scale for percentages. Nil fits the data.
     let yDomain: ClosedRange<Double>?
+    /// The accessible name of the chart, such as "CPU history".
+    var accessibilityName = "History"
     /// The height of the chart, in points.
     var height: CGFloat = 34
     /// Returns the value text for the sample at an index of the first line.
@@ -61,6 +63,15 @@ struct ChartHoverChart: View {
             }
         }
         .frame(height: height)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityName)
+        .accessibilityValue(latestText)
+    }
+
+    /// The tooltip text of the newest sample, spoken as the chart's value.
+    private var latestText: String {
+        guard !primaryTimes.isEmpty else { return "No data" }
+        return "latest " + tooltip(primaryTimes.count - 1).joined(separator: ", ")
     }
 
     private var primaryTimes: [Date] {

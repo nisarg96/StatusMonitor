@@ -9,8 +9,10 @@ import SwiftUI
 struct PopoverCPUSection: View {
     /// The latest reading, which supplies the CPU percent and the used RAM.
     let snapshot: SystemSnapshot
-    /// The settings that decide the readout rules.
+    /// The settings, which supply the card's visibility.
     let settings: MetricSettings
+    /// The RAM colour from the readout rules: orange or red as used RAM nears the Auto Clean threshold.
+    let ramAccent: ReadoutAccent?
     /// The Mac's physical RAM in bytes. The RAM rows are hidden when this is zero.
     let physicalBytes: UInt64
     /// The CPU history charted by the hover chart.
@@ -38,6 +40,7 @@ struct PopoverCPUSection: View {
                     ChartHoverChart(
                         lines: [ChartLine(id: "cpu", history: history, color: PopoverPalette.fill)],
                         yDomain: 0...100,
+                        accessibilityName: "CPU history",
                         tooltip: { index in
                             history.value(at: index).map { ChartTooltipText.cpu(percent: $0) } ?? []
                         }
@@ -45,10 +48,5 @@ struct PopoverCPUSection: View {
                 }
             }
         }
-    }
-
-    /// The RAM colour from the readout rules: orange or red as used RAM nears the Auto Clean threshold.
-    private var ramAccent: ReadoutAccent? {
-        ReadoutBuilder.rows(for: snapshot, settings: settings).first { $0.id == "ram" }?.accent
     }
 }

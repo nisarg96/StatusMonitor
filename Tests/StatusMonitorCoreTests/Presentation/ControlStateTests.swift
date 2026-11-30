@@ -3,6 +3,7 @@ import Testing
 @testable import StatusMonitorCore
 
 /// Counts how many times a view model's objectWillChange fires.
+@MainActor
 private final class ChangeCounter {
     private(set) var count = 0
     private var token: AnyCancellable?
@@ -13,6 +14,7 @@ private final class ChangeCounter {
 }
 
 /// Runs one change, then checks that the value it controls moved and that objectWillChange fired.
+@MainActor
 private func expectChange<Value: Equatable>(
     _ label: String,
     on viewModel: SettingsViewModel,
@@ -27,6 +29,7 @@ private func expectChange<Value: Equatable>(
 }
 
 /// Checks a Boolean control in both directions. Writing the opposite of the current value must change the getter.
+@MainActor
 private func expectBoolean(
     _ label: String,
     on viewModel: SettingsViewModel,
@@ -38,6 +41,7 @@ private func expectBoolean(
     expectChange("\(label) (back)", on: viewModel, read: read, write: { write(start) })
 }
 
+@MainActor
 @Suite("Control state")
 struct ControlStateTests {
     private let everything = MetricCapabilities(available: Set(CollectorKind.allCases))

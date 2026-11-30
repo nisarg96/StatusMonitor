@@ -17,9 +17,14 @@ public enum ReadoutBuilder {
      - Parameters:
        - snapshot: The latest system snapshot.
        - settings: The user's settings, which decide which sections and battery rows are shown.
+       - physicalMemoryBytes: Physical RAM, in bytes, used to colour the used RAM row. Defaults to this Mac's RAM.
      - Returns: The rows, in display order.
      */
-    public static func rows(for snapshot: SystemSnapshot, settings: MetricSettings) -> [ReadoutRow] {
+    public static func rows(
+        for snapshot: SystemSnapshot,
+        settings: MetricSettings,
+        physicalMemoryBytes: UInt64 = ProcessInfo.processInfo.physicalMemory
+    ) -> [ReadoutRow] {
         var rows: [ReadoutRow] = []
         let sampled = snapshot.isSampled
 
@@ -30,7 +35,7 @@ public enum ReadoutBuilder {
             rows.append(ReadoutRow(
                 id: "ram", symbol: MetricSymbol.memory, label: "Used RAM",
                 value: sampled ? Format.gib(snapshot.memoryUsedBytes) : emptyValue,
-                accent: ramAccent(snapshot, settings: settings)
+                accent: ramAccent(snapshot, settings: settings, physicalMemoryBytes: physicalMemoryBytes)
             ))
         }
         if settings.showNetwork {
@@ -127,12 +132,17 @@ public enum ReadoutBuilder {
      - Parameters:
        - snapshot: The latest system snapshot.
        - settings: The user's settings, which hold the RAM threshold.
+       - physicalMemoryBytes: Physical RAM, in bytes. Defaults to this Mac's RAM.
      - Returns: The accent for used RAM, or nil when it cannot be computed.
      */
-    static func ramAccent(_ snapshot: SystemSnapshot, settings: MetricSettings) -> ReadoutAccent? {
+    static func ramAccent(
+        _ snapshot: SystemSnapshot,
+        settings: MetricSettings,
+        physicalMemoryBytes: UInt64 = ProcessInfo.processInfo.physicalMemory
+    ) -> ReadoutAccent? {
         guard snapshot.isSampled, let percent = RAMAlertLevel.usedPercent(
             usedBytes: snapshot.memoryUsedBytes,
-            physicalBytes: ProcessInfo.processInfo.physicalMemory
+            physicalBytes: physicalMemoryBytes
         ) else { return nil }
         return RAMAlertLevel.level(usedPercent: percent, thresholdPercent: settings.autoCleanThresholdPercent)
     }
@@ -169,7 +179,7 @@ public enum ReadoutBuilder {
         if let health = battery.healthPercent {
             rows.append(ReadoutRow(
                 id: "health", collector: .battery, symbol: "heart.fill",
-                label: "Health", value: "\(Int(health.rounded()))%"
+                label: "Health", value: Format.roundedInt(health).map { "\($0)%" } ?? emptyValue
             ))
         }
         if let cycles = battery.cycleCount {

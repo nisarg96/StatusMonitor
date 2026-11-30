@@ -14,7 +14,11 @@ final class RecordingPrivilegedRunner {
 /// Stands in for `sudo -n -l`. The exit status changes only when a test says so.
 final class ScriptedSudoRunner {
     var status: Int32
+    /// Runs inside each call, before the status is returned. Lets a test act mid-check.
+    var onRun: (() -> Void)?
     private(set) var calls = 0
+    private(set) var lastArguments: [String] = []
+    private(set) var lastTimeout: TimeInterval = 0
 
     init(status: Int32) {
         self.status = status
@@ -22,12 +26,15 @@ final class ScriptedSudoRunner {
 
     func run(_ arguments: [String], _ timeout: TimeInterval) -> Int32 {
         calls += 1
+        lastArguments = arguments
+        lastTimeout = timeout
+        onRun?()
         return status
     }
 }
 
-@Suite("SudoersInstaller privileged script")
-struct SudoersInstallScriptTests {
+@Suite("SudoersInstaller")
+struct SudoersInstallerTests {
     private static func script(forUser user: String = "nisarg") -> String {
         SudoersInstaller.installScript(line: SudoersRule.line(forUser: user))
     }
@@ -122,5 +129,65 @@ struct SudoersInstallScriptTests {
         #expect(executor.isAvailable() == false)
         try installer.install(forUser: "nisarg")
         #expect(executor.isAvailable() == true)
+    }
+
+    @Test("uninstall runs exactly one privileged command that removes the rule file")
+    func uninstallCommand() throws {
+        let privileged = RecordingPrivilegedRunner()
+        let installer = SudoersInstaller(
+            executor: SudoersPurgeExecutor(runner: ScriptedSudoRunner(status: 1).run),
+            runPrivileged: privileged.run
+        )
+        try installer.uninstall()
+        #expect(privileged.commands == ["/bin/rm -f '/etc/sudoers.d/statusmonitor-purge'"])
+    }
+
+    @Test("a failing privileged install throws and leaves the cached availability alone")
+    func failedInstallKeepsCache() {
+        let sudo = ScriptedSudoRunner(status: 1)
+        let executor = SudoersPurgeExecutor(runner: sudo.run)
+        let installer = SudoersInstaller(
+            executor: executor,
+            runPrivileged: { _ in throw PurgePermissionError.commandFailed("boom") }
+        )
+        #expect(executor.isAvailable() == false)
+        sudo.status = 0
+        #expect(throws: PurgePermissionError.commandFailed("boom")) {
+            try installer.install(forUser: "nisarg")
+        }
+        #expect(executor.isAvailable() == false)
+        #expect(sudo.calls == 1)
+    }
+
+    @Test("an osascript -128 result maps to cancelled")
+    func cancelMapping() {
+        let runner: SudoersInstaller.ProcessRunner = { _, _ in (1, "execution error: User canceled. (-128)\n") }
+        #expect(throws: PurgePermissionError.cancelled) {
+            try SudoersInstaller.runAsAdministrator("true", runProcess: runner)
+        }
+    }
+
+    @Test("a failure that merely contains the digits 128 is a command failure, not a cancel")
+    func otherFailureMapping() {
+        let runner: SudoersInstaller.ProcessRunner = { _, _ in (1, "error 1280 in step\n") }
+        #expect(throws: PurgePermissionError.commandFailed("error 1280 in step")) {
+            try SudoersInstaller.runAsAdministrator("true", runProcess: runner)
+        }
+    }
+
+    @Test("a zero exit status succeeds")
+    func successMapping() throws {
+        try SudoersInstaller.runAsAdministrator("true", runProcess: { _, _ in (0, "") })
+    }
+
+    @Test("backslashes and double quotes in the command are escaped for the AppleScript string")
+    func scriptEscaping() throws {
+        var captured: (path: String, arguments: [String])?
+        try SudoersInstaller.runAsAdministrator("echo \"a\\b\"") { path, arguments in
+            captured = (path, arguments)
+            return (0, "")
+        }
+        #expect(captured?.path == "/usr/bin/osascript")
+        #expect(captured?.arguments == ["-e", "do shell script \"echo \\\"a\\\\b\\\"\" with administrator privileges"])
     }
 }

@@ -86,6 +86,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
             if anchor == nil {
                 let anchorItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
                 anchorItem.button?.title = "SM"
+                anchorItem.button?.setAccessibilityLabel("StatusMonitor")
                 anchorItem.button?.target = self
                 anchorItem.button?.action = #selector(togglePopover(_:))
                 anchor = anchorItem
@@ -133,29 +134,11 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
             if let glyph {
                 button.image = MenuBarImageRenderer.image(for: glyph)
             } else {
-                button.image = MenuBarImageRenderer.iconOnly(symbol: Self.symbol(for: item))
+                button.image = MenuBarImageRenderer.iconOnly(symbol: SettingsSymbols.symbol(for: item))
             }
         }
         button.imagePosition = .imageOnly
-    }
-
-    /**
-     Returns the icon used when an item has no value yet.
-
-     - Parameter item: The metric.
-     - Returns: The SF Symbol name.
-     */
-    private static func symbol(for item: MetricItemID) -> String {
-        switch item {
-        case .cpu: return MetricSymbol.cpu
-        case .ram: return MetricSymbol.memory
-        case .gpu: return MetricSymbol.gpu
-        case .memoryPressure: return MetricSymbol.memoryPressure
-        case .network: return MetricSymbol.network
-        case .disk: return MetricSymbol.disk
-        case .battery: return MetricSymbol.battery(percent: 100, charging: false)
-        case .thermal: return MetricSymbol.thermal
-        }
+        button.setAccessibilityLabel(MenuBarGlyphDescription.text(item: item, glyph: glyph))
     }
 
     /**
@@ -201,7 +184,11 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
             case .showPopover:
                 break
             case .openActivityMonitor:
-                NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
+                let activityMonitor = NSWorkspace.shared.urlForApplication(
+                    withBundleIdentifier: "com.apple.ActivityMonitor"
+                )
+                    ?? URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app")
+                NSWorkspace.shared.open(activityMonitor)
                 return
             case .nothing:
                 return

@@ -10,6 +10,7 @@ private final class ScriptedPurgeService: PurgePermissionService {
     func uninstall() throws { installed = false }
 }
 
+@MainActor
 @Suite("PurgePermissionViewModel.refresh completion")
 struct PurgeRefreshCompletionTests {
     @Test("the completion receives the installed outcome of the check")

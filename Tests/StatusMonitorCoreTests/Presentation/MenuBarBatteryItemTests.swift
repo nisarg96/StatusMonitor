@@ -1,6 +1,7 @@
 import Testing
 @testable import StatusMonitorCore
 
+@MainActor
 @Suite("Battery menu bar item")
 struct MenuBarBatteryItemTests {
     private let batterySupported = MetricCapabilities(available: [.battery])

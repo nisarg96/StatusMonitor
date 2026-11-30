@@ -2,8 +2,10 @@ import Foundation
 import Testing
 @testable import StatusMonitorCore
 
+@MainActor
 @Suite("MonitorViewModel timed history")
 struct TimedHistoryWiringTests {
+    @MainActor
     private struct Rig {
         let fakes = FakeSources()
         let scheduler = FakeRefreshScheduler()

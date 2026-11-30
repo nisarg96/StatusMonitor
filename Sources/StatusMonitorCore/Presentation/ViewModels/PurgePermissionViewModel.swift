@@ -6,6 +6,7 @@ import Foundation
 
  Install and uninstall run off the main thread, because the administrator prompt blocks until the user answers it.
  */
+@MainActor
 public final class PurgePermissionViewModel: ObservableObject {
     /// The state of the purge permission row.
     public enum State: Equatable, Sendable {
@@ -69,15 +70,18 @@ public final class PurgePermissionViewModel: ObservableObject {
     /**
      Reads the current state without prompting.
 
-     The check runs through the runner, so `sudo -n -l` never blocks the main thread. Does nothing while an operation
-     is working.
+     The check runs through the runner, so `sudo -n -l` never blocks the main thread. While an operation is working,
+     no check runs and `completion` is called at once with `.working`.
 
      - Parameters:
        - completion: Called on the main thread with this check's outcome, even when a newer operation has since
          replaced `state`.
      */
     public func refresh(completion: ((State) -> Void)? = nil) {
-        guard state != .working else { return }
+        guard state != .working else {
+            completion?(.working)
+            return
+        }
         generation += 1
         let token = generation
         let service = self.service
@@ -94,7 +98,7 @@ public final class PurgePermissionViewModel: ObservableObject {
     /**
      Installs the purge permission for the user name given at creation.
 
-     Runs off the main thread. `state` is `.working` until it finishes.
+     Runs off the main thread. `state` is `.working` until it finishes. Ignored while another change is working.
      */
     public func install() {
         let user = userName
@@ -107,7 +111,7 @@ public final class PurgePermissionViewModel: ObservableObject {
     /**
      Removes the purge permission.
 
-     Runs off the main thread. `state` is `.working` until it finishes.
+     Runs off the main thread. `state` is `.working` until it finishes. Ignored while another change is working.
      */
     public func uninstall() {
         let service = self.service
@@ -117,6 +121,7 @@ public final class PurgePermissionViewModel: ObservableObject {
     }
 
     private func performChange(_ change: @escaping () throws -> Void) {
+        guard state != .working else { return }
         state = .working
         generation += 1
         let token = generation

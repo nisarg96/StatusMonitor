@@ -49,7 +49,9 @@ public final class UserDefaultsSettingsRepository: SettingsRepository {
      */
     public func load() -> MetricSettings {
         var overrides: [CollectorKind: Bool] = [:]
-        for (name, value) in defaults.dictionary(forKey: Key.collectorOverrides) as? [String: Bool] ?? [:] {
+        let storedOverrides = (defaults.dictionary(forKey: Key.collectorOverrides) ?? [:])
+            .compactMapValues { $0 as? Bool }
+        for (name, value) in storedOverrides {
             if let kind = CollectorKind(rawValue: name) {
                 overrides[kind] = value
             }
@@ -144,7 +146,7 @@ public final class UserDefaultsSettingsRepository: SettingsRepository {
     /// Entries that fail to decode are dropped, so one bad value falls back to that item's default.
     private func loadItemConfigs() -> [MetricItemID: MenuBarItemConfig] {
         var result: [MetricItemID: MenuBarItemConfig] = [:]
-        let stored = defaults.dictionary(forKey: Key.menuBarItemConfigs) as? [String: Data] ?? [:]
+        let stored = (defaults.dictionary(forKey: Key.menuBarItemConfigs) ?? [:]).compactMapValues { $0 as? Data }
         for (name, data) in stored {
             if let item = MetricItemID(rawValue: name),
                let config = try? JSONDecoder().decode(MenuBarItemConfig.self, from: data) {
@@ -157,7 +159,7 @@ public final class UserDefaultsSettingsRepository: SettingsRepository {
     /// Unknown item or priority names are dropped, so an old or newer preference file never breaks loading.
     private func loadPriorities() -> [MetricItemID: MenuBarPriority] {
         var result: [MetricItemID: MenuBarPriority] = [:]
-        let stored = defaults.dictionary(forKey: Key.menuBarPriorities) as? [String: String] ?? [:]
+        let stored = (defaults.dictionary(forKey: Key.menuBarPriorities) ?? [:]).compactMapValues { $0 as? String }
         for (name, value) in stored {
             if let item = MetricItemID(rawValue: name), let priority = MenuBarPriority(rawValue: value) {
                 result[item] = priority

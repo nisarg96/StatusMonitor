@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import StatusMonitorCore
 
+@MainActor
 @Suite("Per-metric status items")
 struct StatusItemVisibilityTests {
     private let everything = MetricCapabilities(available: Set(CollectorKind.allCases))
@@ -46,8 +47,10 @@ struct StatusItemVisibilityTests {
     }
 }
 
+@MainActor
 @Suite("Per-metric status items in the view model")
 struct StatusItemViewModelTests {
+    @MainActor
     private struct Rig {
         let fakes = FakeSources()
         let repo: InMemorySettingsRepository
@@ -90,25 +93,15 @@ struct StatusItemViewModelTests {
         #expect(rig.monitor.visibleItems == [.network, .gpu, .cpu])
     }
 
-    @Test("an item with no value yet is visible but has no segment, so it can show its icon alone")
+    @Test("an item with no value yet is visible but has no glyph, so it can show its icon alone")
     func noValueMeansIconOnly() {
         let rig = Rig()
         rig.monitor.applyCapabilities(MetricCapabilities(available: Set(CollectorKind.allCases)))
         rig.fakes.gpu.reading = nil
         rig.monitor.refresh()
         #expect(rig.monitor.visibleItems.contains(.gpu))
-        #expect(rig.monitor.itemSegments[.gpu] == nil)
-        #expect(rig.monitor.itemSegments[.cpu] != nil)
-    }
-
-    @Test("the value segment for CPU is percent, and RAM is GiB")
-    func segmentValues() {
-        let rig = Rig()
-        rig.monitor.applyCapabilities(MetricCapabilities(available: Set(CollectorKind.allCases)))
-        rig.fakes.memory.usedBytes = 3_435_973_837
-        rig.monitor.refresh()
-        #expect(rig.monitor.itemSegments[.ram] == nil)  // RAM is merged into the CPU item
-        #expect(rig.monitor.itemSegments[.cpu]?.value.hasSuffix("%") == true)
+        #expect(rig.monitor.itemGlyphs[.gpu] == nil)
+        #expect(rig.monitor.itemGlyphs[.cpu] != nil)
     }
 
     @Test("hiding an item removes it from the visible list but keeps its preference")

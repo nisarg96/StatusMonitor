@@ -1,6 +1,7 @@
 import Testing
 @testable import StatusMonitorCore
 
+@MainActor
 @Suite("SettingsItemRowState")
 struct SettingsItemRowStateTests {
     private let allSupported = MetricCapabilities(available: Set(CollectorKind.allCases))

@@ -1,6 +1,7 @@
 import Testing
 @testable import StatusMonitorCore
 
+@MainActor
 @Suite("SettingsViewModel")
 struct SettingsViewModelTests {
     @Test("loads initial settings from the repository")
@@ -46,8 +47,10 @@ struct SettingsViewModelTests {
     }
 }
 
+@MainActor
 @Suite("MonitorViewModel")
 struct MonitorViewModelTests {
+    @MainActor
     private struct Rig {
         let fakes = FakeSources()
         let scheduler = FakeRefreshScheduler()
@@ -65,17 +68,21 @@ struct MonitorViewModelTests {
             )
         }
 
+        var title: String {
+            StatusTitleFormatter.title(for: monitor.snapshot, settings: settings.settings)
+        }
+
         func supported(_ kinds: CollectorKind...) {
             monitor.applyCapabilities(MetricCapabilities(available: Set(kinds)))
         }
     }
 
-    @Test("start schedules the closed-popover cadence and publishes a title")
+    @Test("start schedules the closed-popover cadence and samples once")
     func startSchedulesClosedCadence() {
         let rig = Rig()
         rig.monitor.start()
         #expect(rig.scheduler.interval == MonitorViewModel.closedInterval)
-        #expect(!rig.monitor.statusTitle.isEmpty)
+        #expect(!rig.title.isEmpty)
     }
 
     @Test("opening the popover switches to the 2 s cadence")
@@ -99,23 +106,23 @@ struct MonitorViewModelTests {
         rig.fakes.clock.advance(seconds: 2)
         rig.monitor.refresh()
         #expect(rig.monitor.snapshot.cpuPercent == 50)
-        #expect(rig.monitor.statusTitle.hasPrefix("CPU 50%"))
+        #expect(rig.title.hasPrefix("CPU 50%"))
     }
 
-    @Test("hiding CPU updates the title immediately, without waiting for a refresh")
+    @Test("hiding CPU drops it from the title built from the current settings")
     func settingChangeUpdatesTitle() {
         let rig = Rig()
         rig.monitor.refresh()
         rig.settings.setShowCPU(false)
-        #expect(!rig.monitor.statusTitle.contains("CPU"))
+        #expect(!rig.title.contains("CPU"))
     }
 
-    @Test("switching to memory mode updates the title immediately")
+    @Test("switching to memory mode shows RAM in the title")
     func memoryModeUpdatesTitle() {
         let rig = Rig()
         rig.monitor.refresh()
         rig.settings.setCPUMode(.memoryGB)
-        #expect(rig.monitor.statusTitle.hasPrefix("RAM "))
+        #expect(rig.title.hasPrefix("RAM "))
     }
 
     @Test("settings changes rebuild the interface filter")
@@ -148,7 +155,7 @@ struct MonitorViewModelTests {
         rig.fakes.gpu.reading = GPUReading(utilizationPercent: 30)
         rig.supported(.gpu)
         rig.monitor.refresh()
-        #expect(rig.monitor.statusTitle.contains("GPU 30%"))
+        #expect(rig.title.contains("GPU 30%"))
     }
 
     @Test("an unsupported collector is never read, even if the user had enabled it")
@@ -158,7 +165,7 @@ struct MonitorViewModelTests {
         rig.supported(.memoryPressure)
         rig.monitor.refresh()
         #expect(rig.fakes.gpu.reads == 0)
-        #expect(!rig.monitor.statusTitle.contains("GPU"))
+        #expect(!rig.title.contains("GPU"))
     }
 
     @Test("switching a supported collector off removes it from the title immediately")
@@ -167,10 +174,10 @@ struct MonitorViewModelTests {
         rig.fakes.gpu.reading = GPUReading(utilizationPercent: 30)
         rig.supported(.gpu)
         rig.monitor.refresh()
-        #expect(rig.monitor.statusTitle.contains("GPU"))
+        #expect(rig.title.contains("GPU"))
 
         rig.settings.setCollectorEnabled(.gpu, false)
-        #expect(!rig.monitor.statusTitle.contains("GPU"))
+        #expect(!rig.title.contains("GPU"))
         #expect(rig.monitor.snapshot.gpu == nil)
     }
 

@@ -60,7 +60,8 @@ enum GPUStatisticsParser {
         if let usedBytes = IOValue.unsigned(stats["vramUsedBytes"]),
            let freeBytes = IOValue.unsigned(stats["vramFreeBytes"]) {
             used = usedBytes
-            total = usedBytes &+ freeBytes
+            let sum = usedBytes.addingReportingOverflow(freeBytes)
+            total = sum.overflow ? nil : sum.partialValue
         }
         return GPUReading(utilizationPercent: utilization, vramUsedBytes: used, vramTotalBytes: total)
     }

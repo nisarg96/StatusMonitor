@@ -9,6 +9,7 @@ private final class MemorySettingsStore: SettingsRepository {
     func save(_ settings: MetricSettings) { stored = settings }
 }
 
+@MainActor
 @Suite("Alert threshold units (network and disk are entered in MB/s)")
 struct AlertThresholdUnitTests {
     /// 50 MB/s in bytes/s, written out so the expectation is typed as Double.

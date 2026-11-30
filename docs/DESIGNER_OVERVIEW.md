@@ -25,7 +25,7 @@ Each metric is its own item, and the user can show, hide, or reorder them. RAM h
 | Battery | Charge, %, in the bar | Laptops only. Hidden in the bar by default |
 | Temperature | CPU °C | Not on every Mac. Hidden in the bar by default |
 
-Items that the Mac cannot provide are never shown. Items with no value yet show their icon alone, never "N/A" or "0".
+Items that the Mac cannot provide are never shown. Items with no value yet show their icon alone, never "N/A". CPU reads 0% for one interval after launch.
 
 Each item has a priority, High, Medium, or Low, which the user can set in Settings. **Priority does not hide anything yet.** The intended behaviour is that when the menu bar runs out of room, Low items hide first, then Medium. That is not built. macOS gives apps no public way to measure free menu bar width, so the app would have to detect overflow from where its items end up on screen. The footnote in Settings describes the intended behaviour, and the app does not do it yet.
 
@@ -64,7 +64,7 @@ Memory Clean frees inactive file cache by running macOS's `purge` command. It ne
 
 - **Standard clean:** one purge.
 - **Extreme clean:** purge, then `memory_pressure -l warn`, then a second purge. Each step is measured.
-- **Auto Clean:** runs a Standard clean when used RAM reaches the threshold. Today it waits at least 3 minutes between cleans. A change in progress adds a sustain period, a longer wait after cleans that free little, and a pause after repeated failures. See `MEMORY_CLEAN.md`.
+- **Auto Clean:** runs a Standard clean when used RAM reaches the threshold. Used RAM must stay at or above the threshold for 30 s first. It waits at least 3 minutes between cleans, and up to 30 minutes after cleans that free little. Three failed cleans in a row pause it. See `MEMORY_CLEAN.md`.
 - Every clean is written to a log file, with the memory it freed.
 
 The design must make clear that this frees inactive file cache only. It does not free memory held by running apps. The Auto Clean trigger uses used RAM, which does not count file cache, so a clean will often leave the used RAM figure about where it was.
@@ -99,7 +99,7 @@ Alerts: a warning shows an orange item, a triangle before the value, and bold di
 
 A design mockup already exists for the status bar styles, the Settings window, the popover network card, and an app icon called "Meterbar". It is in the project's design canvas, and the link is shared separately. Treat it as a starting point, not a final answer.
 
-The accent colour in the code is green-teal: `#0F7A5F` in light mode and `#2BD4A4` in dark mode. The icon uses the same teal. Alerts are orange (warning) and red (critical).
+The accent colour in the code is green-teal. The popover uses `#0F7A5F` in light mode and `#2BD4A4` in dark mode. The Settings window uses `#0F7A5F` in light mode and `#1C7D62` in dark mode. The icon uses the same teal. Alerts are orange (warning) and red (critical).
 
 ## Open questions for the designer
 

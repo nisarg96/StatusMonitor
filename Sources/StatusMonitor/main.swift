@@ -2,11 +2,23 @@ import AppKit
 import Foundation
 import StatusMonitorCore
 
+let dumpSamplesParse = DumpSamplesArguments.parse(CommandLine.arguments)
+let snapshotParse = SnapshotArguments.parse(CommandLine.arguments)
+
+if case .failure(let error) = dumpSamplesParse {
+    FileHandle.standardError.write(Data((error.message + "\n").utf8))
+    exit(2)
+}
+if case .failure(let error) = snapshotParse {
+    FileHandle.standardError.write(Data((error.message + "\n").utf8))
+    exit(2)
+}
+
 if SpeedTestArguments.isRequested(CommandLine.arguments) {
     exit(SpeedTestCommand.run(port: CompositionRoot.speedTestPort()))
 }
 
-switch DumpSamplesArguments.parse(CommandLine.arguments) {
+switch dumpSamplesParse {
 case .success(nil):
     break
 case .success(let count?):
@@ -18,7 +30,7 @@ case .failure(let error):
     exit(2)
 }
 
-switch SnapshotArguments.parse(CommandLine.arguments) {
+switch snapshotParse {
 case .success(nil):
     break
 case .success(let folder?):

@@ -24,4 +24,14 @@ struct TimedSampleHistoryTests {
         #expect(history.times.first == Date(timeIntervalSince1970: 5))
         #expect(history.times.count == history.values.count)
     }
+
+    @Test("a value out of range is nil, never zero")
+    func outOfRangeIsNil() {
+        var history = TimedSampleHistory()
+        #expect(history.value(at: 0) == nil)
+        history.append(4, at: Date(timeIntervalSince1970: 1))
+        #expect(history.value(at: 0) == 4)
+        #expect(history.value(at: 1) == nil)
+        #expect(history.value(at: -1) == nil)
+    }
 }

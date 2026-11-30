@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import StatusMonitorCore
 
+@MainActor
 @Suite("NetworkDirection rule")
 struct NetworkDirectionRuleTests {
     @Test("both switches on show download then upload")
@@ -25,6 +26,7 @@ struct NetworkDirectionRuleTests {
     }
 }
 
+@MainActor
 @Suite("Network direction in the menu bar and popover")
 struct NetworkDirectionOutputTests {
     private let mib: Double = 1024 * 1024
@@ -110,6 +112,7 @@ struct NetworkDirectionOutputTests {
     }
 }
 
+@MainActor
 @Suite("SettingsViewModel network direction setters")
 struct NetworkDirectionSetterTests {
     @Test("the upload and download switches persist each change")
@@ -125,6 +128,7 @@ struct NetworkDirectionSetterTests {
     }
 }
 
+@MainActor
 @Suite("Network item in the menu bar with both directions off")
 struct NetworkItemBothDirectionsOffTests {
     @Test("the Network item leaves the bar and the overflow candidates, and the card stays for its header switch")

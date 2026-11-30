@@ -17,6 +17,17 @@ struct GPUStatisticsParserTests {
         #expect(reading?.vramTotalBytes == 4_000_000_000)
     }
 
+    @Test("a used plus free sum that overflows leaves the total nil")
+    func overflowLeavesTotalNil() {
+        let reading = GPUStatisticsParser.parse([
+            "Device Utilization %": NSNumber(value: 5),
+            "vramUsedBytes": NSNumber(value: UInt64.max),
+            "vramFreeBytes": NSNumber(value: 1)
+        ])
+        #expect(reading?.utilizationPercent == 5)
+        #expect(reading?.vramTotalBytes == nil)
+    }
+
     @Test("falls back to GPU Core Utilization when Device Utilization is absent")
     func fallbackKey() {
         let reading = GPUStatisticsParser.parse(["GPU Core Utilization": NSNumber(value: 12)])

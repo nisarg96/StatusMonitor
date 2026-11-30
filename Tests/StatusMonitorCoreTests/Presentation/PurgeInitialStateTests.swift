@@ -21,6 +21,7 @@ private final class CountingPurgeService: PurgePermissionService {
     }
 }
 
+@MainActor
 @Suite("PurgePermissionViewModel initial state")
 struct PurgeInitialStateTests {
     @Test("the view model starts in the state it is given")

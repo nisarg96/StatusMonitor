@@ -47,7 +47,7 @@ struct DumpSamplesArgumentsTests {
 
     @Test("every error carries a usage message")
     func errorsHaveUsage() {
-        #expect(DumpSamplesArgumentError.notAnInteger.message.contains("1...1000"))
-        #expect(DumpSamplesArgumentError.outOfRange.message.contains("1...1000"))
+        #expect(DumpSamplesArgumentError.notAnInteger.message.contains(DumpSamplesArguments.usage))
+        #expect(DumpSamplesArgumentError.outOfRange.message.contains(DumpSamplesArguments.usage))
     }
 }

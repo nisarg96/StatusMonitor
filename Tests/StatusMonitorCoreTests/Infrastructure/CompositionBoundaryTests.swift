@@ -8,7 +8,9 @@ struct CompositionBoundaryTests {
         "UserDefaultsSettingsRepository(", "LiveMetricSources.make(", "SudoersInstaller(", "SudoersPurgeExecutor(",
         "MemoryPressureCommand(", "MachAvailableMemorySource(", "FileRemediationLog(",
         "UserDefaultsRemediationStore(", "UserDefaultsDailyTrafficStore(", "RunLoopRefreshScheduler(",
-        "SMAppLoginItemService("]
+        "SMAppLoginItemService(", "SMCThermalSource(", "IOKitBatterySource(", "IOKitGPUSource(",
+        "IOKitDiskCounterSource(", "GetIfAddrsInterfaceSource(", "SysctlMemoryPressureSource(",
+        "SystemMonotonicClock(", "MachCPUTickSource(", "MachMemoryUsageSource("]
 
     /// `#filePath` is Tests/StatusMonitorCoreTests/Infrastructure/<this file>; four levels up is the project root.
     private static var executableSources: URL {
@@ -25,7 +27,9 @@ struct CompositionBoundaryTests {
 
     @Test("no executable file outside CompositionRoot constructs a concrete adapter")
     func onlyCompositionRootBuildsAdapters() throws {
-        for file in Self.swiftFiles() where !file.lastPathComponent.hasPrefix("CompositionRoot.swift") {
+        let files = Self.swiftFiles()
+        try #require(!files.isEmpty)
+        for file in files where !file.lastPathComponent.hasPrefix("CompositionRoot.swift") {
             let text = try String(contentsOf: file, encoding: .utf8)
             for constructor in Self.adapterConstructors {
                 #expect(!text.contains(constructor), "\(file.lastPathComponent) builds \(constructor)")

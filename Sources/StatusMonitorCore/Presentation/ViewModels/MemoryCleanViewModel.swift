@@ -6,12 +6,13 @@ import Foundation
 
  A clean blocks while purge runs, so the work goes through a runner, as the purge permission row does.
  */
+@MainActor
 public final class MemoryCleanViewModel: ObservableObject {
     /// Runs `work` somewhere and delivers its outcome to `done` on the main thread.
     public typealias Runner = (_ work: @escaping () -> CleanOutcome, _ done: @escaping (CleanOutcome) -> Void) -> Void
 
     /// How many finished cleans the list keeps.
-    public static let maxRecent = 10
+    public nonisolated static let maxRecent = 10
 
     /// Finished cleans, newest first, capped at `maxRecent`.
     @Published public private(set) var recent: [RecentClean] = []

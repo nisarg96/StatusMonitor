@@ -9,22 +9,17 @@ import Foundation
  - 5 s while it is closed (status bar only), to reduce wakeups and battery use.
  All collectors share this single timer. None of them gets its own.
  */
+@MainActor
 public final class MonitorViewModel: ObservableObject {
     /// The refresh interval, in seconds, while the popover is open.
-    public static let openInterval: TimeInterval = 2
+    public nonisolated static let openInterval: TimeInterval = 2
     /// The refresh interval, in seconds, while the popover is closed.
-    public static let closedInterval: TimeInterval = 5
+    public nonisolated static let closedInterval: TimeInterval = 5
 
     /// Unsampled until the first refresh, so nothing is drawn as a real value before there is one.
     @Published public private(set) var snapshot = SystemSnapshot(isSampled: false)
-    /// The plain-text status bar title. A fallback for `statusSegments`.
-    @Published public private(set) var statusTitle = ""
-    /// Menu bar items as icon + value pairs. The status bar draws these, so the plain `statusTitle` is only a fallback.
-    @Published public private(set) var statusSegments: [TitleSegment] = []
     /// Status bar items that should be visible now, in Settings list order.
     @Published public private(set) var visibleItems: [MetricItemID] = []
-    /// Value segment for each visible item that has a value. An item missing here shows its icon alone.
-    @Published public private(set) var itemSegments: [MetricItemID: TitleSegment] = [:]
     /// What each visible status bar item should draw. The AppKit adapter draws these.
     @Published public private(set) var itemGlyphs: [MetricItemID: MenuBarGlyph] = [:]
     /**
@@ -43,7 +38,15 @@ public final class MonitorViewModel: ObservableObject {
     @Published public private(set) var timedHistories: [HistorySeries: TimedSampleHistory] = [:]
     /// Network totals for the current day, shown on the network card.
     @Published public private(set) var dailyTraffic: DailyTraffic?
+    /// The shortest gap, in seconds, between two writes of the traffic totals to the store.
+    public nonisolated static let trafficSaveInterval: TimeInterval = 30
+
+    /// Physical RAM, in bytes. The popover readout uses it to colour used RAM.
+    public let physicalMemoryBytes: UInt64
     private let trafficStore: DailyTrafficStore?
+    private let now: () -> Date
+    private var lastTrafficSave: Date?
+    private var trafficUnsaved = false
     private var popoverOpen = false
     /// Empty until the launch probe finishes, so no optional section appears before its availability is known.
     @Published public private(set) var capabilities = MetricCapabilities()
@@ -51,7 +54,6 @@ public final class MonitorViewModel: ObservableObject {
     private let useCase: SampleSystemMetricsUseCase
     private let scheduler: RefreshScheduling
     private let autoClean: AutoCleanCoordinator?
-    private let physicalMemoryBytes: UInt64
     private var currentSettings: MetricSettings
     private var enabledCollectors: Set<CollectorKind> = []
     private var cancellables = Set<AnyCancellable>()
@@ -69,6 +71,7 @@ public final class MonitorViewModel: ObservableObject {
        - autoClean: Runs the Auto Clean check on each refresh. Nil disables it.
        - physicalMemoryBytes: Physical RAM, in bytes. Used to compute the RAM percentage.
        - trafficStore: Persists today's network totals. Nil keeps them in memory only.
+       - now: Returns the current time. It stamps the history and picks the traffic day.
      */
     public init(
         useCase: SampleSystemMetricsUseCase,
@@ -76,8 +79,10 @@ public final class MonitorViewModel: ObservableObject {
         scheduler: RefreshScheduling,
         autoClean: AutoCleanCoordinator? = nil,
         physicalMemoryBytes: UInt64 = ProcessInfo.processInfo.physicalMemory,
-        trafficStore: DailyTrafficStore? = nil
+        trafficStore: DailyTrafficStore? = nil,
+        now: @escaping () -> Date = Date.init
     ) {
+        self.now = now
         self.useCase = useCase
         self.scheduler = scheduler
         self.autoClean = autoClean
@@ -112,9 +117,23 @@ public final class MonitorViewModel: ObservableObject {
         scheduler.schedule(every: interval) { [weak self] in self?.refresh() }
     }
 
-    /// Stops the refresh timer.
+    /// Stops the refresh timer and writes any traffic totals the throttle is holding back.
     public func stop() {
         scheduler.cancel()
+        flushTraffic()
+    }
+
+    /**
+     Returns the popover readout rows for the latest snapshot.
+
+     Uses the physical memory this view model was given, so the RAM colour matches the Auto Clean percentage.
+
+     - Parameters:
+       - settings: The user's settings.
+     - Returns: The rows, in display order.
+     */
+    public func readoutRows(settings: MetricSettings) -> [ReadoutRow] {
+        ReadoutBuilder.rows(for: snapshot, settings: settings, physicalMemoryBytes: physicalMemoryBytes)
     }
 
     /**
@@ -133,8 +152,9 @@ public final class MonitorViewModel: ObservableObject {
     /// Takes one sample and republishes the snapshot and title.
     public func refresh() {
         snapshot = useCase.execute()
-        recordHistory()
-        recordTraffic()
+        let tick = now()
+        recordHistory(at: tick)
+        recordTraffic(at: tick)
         publishTitle()
         checkAutoClean()
     }
@@ -145,14 +165,13 @@ public final class MonitorViewModel: ObservableObject {
      Used RAM is computed as a percentage of physical RAM.
      */
     private func checkAutoClean() {
-        guard let autoClean, physicalMemoryBytes > 0 else { return }
-        let usedPercent = Double(snapshot.memoryUsedBytes) / Double(physicalMemoryBytes) * 100
+        guard let autoClean, let usedPercent = RAMAlertLevel.usedPercent(
+            usedBytes: snapshot.memoryUsedBytes, physicalBytes: physicalMemoryBytes
+        ) else { return }
         autoClean.tick(usedPercent: usedPercent, settings: currentSettings)
     }
 
     private func publishTitle() {
-        statusSegments = StatusTitleFormatter.segments(for: snapshot, settings: currentSettings)
-        statusTitle = StatusTitleFormatter.title(for: snapshot, settings: currentSettings)
         publishItems()
     }
 
@@ -193,14 +212,6 @@ public final class MonitorViewModel: ObservableObject {
                 let order = currentSettings.menuBarOrder
                 return (order.firstIndex(of: lhs) ?? canonical.count) < (order.firstIndex(of: rhs) ?? canonical.count)
             }
-        var segments: [MetricItemID: TitleSegment] = [:]
-        for item in visible {
-            if let segment = MenuBarItemFormatter.segment(for: item, snapshot: snapshot, settings: currentSettings) {
-                segments[item] = segment
-            }
-        }
-        itemSegments = segments
-
         var glyphs: [MetricItemID: MenuBarGlyph] = [:]
         for item in visible {
             if let glyph = MenuBarGlyphBuilder.glyph(
@@ -225,9 +236,16 @@ public final class MonitorViewModel: ObservableObject {
      The use case measures the bytes from the clock, so a sleep or wake gap is counted by its real traffic rather than
      by the nominal interval. The per-sample values are already byte totals, so they are added with a window of one
      second.
+
+     The in-memory total changes every tick. The store is written at most once per `trafficSaveInterval`, and at
+     once when the day changes.
+
+     - Parameters:
+       - time: The time of this tick.
      */
-    private func recordTraffic() {
-        let day = DailyTraffic.dayKey(for: Date())
+    private func recordTraffic(at time: Date) {
+        let previousDay = dailyTraffic?.day
+        let day = DailyTraffic.dayKey(for: time)
         let updated = DailyTraffic.accumulate(
             into: dailyTraffic, day: day,
             downBytesPerSecond: snapshot.downBytesSinceLastSample,
@@ -235,7 +253,19 @@ public final class MonitorViewModel: ObservableObject {
             seconds: 1
         )
         dailyTraffic = updated
-        trafficStore?.save(updated)
+        trafficUnsaved = true
+        let dayChanged = previousDay != nil && previousDay != updated.day
+        let due = lastTrafficSave.map { time.timeIntervalSince($0) >= Self.trafficSaveInterval } ?? true
+        if dayChanged || due {
+            flushTraffic(at: time)
+        }
+    }
+
+    private func flushTraffic(at time: Date? = nil) {
+        guard trafficUnsaved, let dailyTraffic, let trafficStore else { return }
+        trafficStore.save(dailyTraffic)
+        trafficUnsaved = false
+        lastTrafficSave = time ?? now()
     }
 
     /**
@@ -243,18 +273,19 @@ public final class MonitorViewModel: ObservableObject {
 
      Missing readings are skipped, not zero-filled. Every value from one tick shares one timestamp, so paired series
      (up and down, read and write) line up.
+
+     - Parameters:
+       - tick: The time shared by every value from this tick.
      */
-    private func recordHistory() {
-        let tick = Date()
+    private func recordHistory(at tick: Date) {
         func record(_ series: HistorySeries, _ value: Double?) {
             guard let value else { return }
             histories[series, default: SampleHistory()].append(value)
             timedHistories[series, default: TimedSampleHistory()].append(value, at: tick)
         }
         record(.cpu, snapshot.cpuPercent)
-        if physicalMemoryBytes > 0 {
-            record(.ram, Double(snapshot.memoryUsedBytes) / Double(physicalMemoryBytes) * 100)
-        }
+        record(.ram, RAMAlertLevel.usedPercent(
+            usedBytes: snapshot.memoryUsedBytes, physicalBytes: physicalMemoryBytes))
         record(.gpu, snapshot.gpu?.utilizationPercent)
         record(.networkDown, snapshot.downBps)
         record(.networkUp, snapshot.upBps)

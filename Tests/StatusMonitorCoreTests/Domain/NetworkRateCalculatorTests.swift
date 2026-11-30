@@ -19,8 +19,8 @@ struct NetworkRateCalculatorTests {
         var calc = NetworkRateCalculator()
         _ = calc.rates(for: [.active("en0", rx: 1_000, tx: 100)], filter: .standard, elapsedSeconds: 0)
         let rates = calc.rates(for: [.active("en0", rx: 3_000, tx: 500)], filter: .standard, elapsedSeconds: 2)
-        #expect(rates.downBps == 1_000)   // 2000 bytes / 2 s
-        #expect(rates.upBps == 200)       // 400 bytes / 2 s
+        #expect(rates.downBps == 1_000)
+        #expect(rates.upBps == 200)
     }
 
     @Test("sums across included interfaces")
@@ -52,7 +52,7 @@ struct NetworkRateCalculatorTests {
         var calc = NetworkRateCalculator()
         _ = calc.rates(for: [.active("en0", rx: UInt32.max - 99)], filter: .standard, elapsedSeconds: 0)
         let rates = calc.rates(for: [.active("en0", rx: 100)], filter: .standard, elapsedSeconds: 1)
-        #expect(rates.downBps == 200)   // 100 bytes to the max, 100 past zero
+        #expect(rates.downBps == 200)
     }
 
     @Test("an interface seen for the first time contributes nothing yet")

@@ -22,7 +22,7 @@ public enum AvailableMemoryCalculator {
         purgeablePages: UInt64,
         pageSize: UInt64
     ) -> UInt64 {
-        (freePages &+ inactivePages &+ purgeablePages) &* pageSize
+        (freePages + inactivePages + purgeablePages) * pageSize
     }
 }
 
@@ -86,23 +86,37 @@ public enum AutoCleanDecision: Equatable, Sendable {
     case skip(reason: SkipReason)
 
     /// Why Auto Clean skipped a tick.
-    public enum SkipReason: String, Equatable, Sendable {
+    public enum SkipReason: Equatable, Sendable {
         /// Auto Clean is switched off.
-        case disabled = "auto clean is off"
-        /// Auto Clean is paused after three failed cleans in a row.
-        case paused = "paused after 3 failed cleans"
+        case disabled
+        /// Auto Clean is paused after `maxConsecutiveFailures` failed cleans in a row.
+        case paused
         /// A clean, automatic or manual, already holds the shared slot.
-        case cleanInProgress = "a clean is already running"
+        case cleanInProgress
         /// The last clean is not yet followed by a drop in used RAM below the re-arm line.
-        case waitingForRearm = "waiting for RAM to drop"
+        case waitingForRearm
         /// Used RAM is below the threshold.
-        case belowThreshold = "RAM used below threshold"
+        case belowThreshold
         /// Used RAM has not stayed at or above the threshold for `sustainSeconds`.
-        case notSustained = "RAM high for under 30 s"
+        case notSustained
         /// The cooldown after the last clean has not ended.
-        case cooldown = "cooldown"
+        case cooldown
         /// The purge helper is not available.
-        case helperNotAvailable = "helper not available"
+        case helperNotAvailable
+
+        /// The human-readable reason, derived from the rule constants it describes.
+        public var message: String {
+            switch self {
+            case .disabled: return "auto clean is off"
+            case .paused: return "paused after \(AutoCleanDecision.maxConsecutiveFailures) failed cleans"
+            case .cleanInProgress: return "a clean is already running"
+            case .waitingForRearm: return "waiting for RAM to drop"
+            case .belowThreshold: return "RAM used below threshold"
+            case .notSustained: return "RAM high for under \(Int(AutoCleanDecision.sustainSeconds)) s"
+            case .cooldown: return "cooldown"
+            case .helperNotAvailable: return "helper not available"
+            }
+        }
     }
 
     /**

@@ -23,7 +23,7 @@ public enum Format {
        - bytes: The byte count.
      */
     public static func gib(_ bytes: UInt64) -> String {
-        String(format: "%.1f GB", Double(bytes) / 1_073_741_824)
+        String(format: "%.1f GB", Double(bytes) / ByteUnits.gib)
     }
 
     /**
@@ -37,14 +37,9 @@ public enum Format {
      */
     public static func rate(_ bytesPerSecond: Double) -> String {
         let units = ["B/s", "KB/s", "MB/s", "GB/s"]
-        var value = max(0, bytesPerSecond)
-        var index = 0
-        while value >= 1024 && index < units.count - 1 {
-            value /= 1024
-            index += 1
-        }
-        let number = index == 0 ? String(format: "%.0f", value) : String(format: "%.1f", value)
-        return "\(number) \(units[index])"
+        let scaled = ByteUnits.scaled(bytesPerSecond, unitCount: units.count)
+        let number = ByteUnits.number(scaled.value, index: scaled.index)
+        return "\(number) \(units[scaled.index])"
     }
 
     /**
@@ -76,9 +71,23 @@ public enum Format {
 
      - Parameters:
        - value: The temperature, in degrees Celsius.
+     - Returns: The text, or "--" when the value is not a finite number.
      */
     public static func celsius(_ value: Double) -> String {
-        "\(Int(value.rounded())) °C"
+        guard let whole = roundedInt(value) else { return ReadoutBuilder.emptyValue }
+        return "\(whole) °C"
+    }
+
+    /**
+     Rounds a value to a whole number without trapping.
+
+     - Parameters:
+       - value: The value to round.
+     - Returns: The rounded value, or nil when it is NaN, infinite, or too large for an `Int`.
+     */
+    static func roundedInt(_ value: Double) -> Int? {
+        guard value.isFinite, abs(value) < 1e15 else { return nil }
+        return Int(value.rounded())
     }
 }
 
@@ -275,14 +284,9 @@ public enum MenuBarItemFormatter {
      - Parameters:
        - item: The status bar item.
        - snapshot: The latest system snapshot.
-       - settings: The user's settings. Not read by this function.
      - Returns: The item's segment, or nil when it has no value.
      */
-    public static func segment(
-        for item: MetricItemID,
-        snapshot: SystemSnapshot,
-        settings: MetricSettings
-    ) -> TitleSegment? {
+    public static func segment(for item: MetricItemID, snapshot: SystemSnapshot) -> TitleSegment? {
         guard snapshot.isSampled else { return nil }
         return sampledSegment(for: item, snapshot: snapshot)
     }
@@ -388,10 +392,6 @@ public enum InterfaceAllowListParser {
        - text: The raw text of the field.
      */
     public static func parse(_ text: String) -> Set<String> {
-        Set(
-            text.split(separator: ",")
-                .map { $0.trimmingCharacters(in: .whitespaces) }
-                .filter { !$0.isEmpty }
-        )
+        Set(text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
     }
 }

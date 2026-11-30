@@ -18,6 +18,7 @@ private struct RegistrationError: LocalizedError {
     var errorDescription: String? { "Operation not permitted" }
 }
 
+@MainActor
 @Suite("Menu bar item defaults")
 struct MenuBarItemDefaultsTests {
     private let full = SystemSnapshot(
@@ -76,6 +77,7 @@ struct MenuBarItemDefaultsTests {
     }
 }
 
+@MainActor
 @Suite("Open at login")
 struct OpenAtLoginTests {
     @Test("the toggle reflects the system's state at launch")

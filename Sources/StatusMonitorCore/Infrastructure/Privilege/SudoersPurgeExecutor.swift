@@ -128,6 +128,10 @@ public final class SudoersPurgeExecutor: PrivilegedPurgeExecutor {
         }
         if exited.wait(timeout: .now() + timeout) == .timedOut {
             process.terminate()
+            /**
+             SIGKILL goes only to the `sudo` process. A `purge` child that `sudo` started as root is not
+             signalled, because this process cannot signal root, and it may outlive the deadline.
+             */
             if exited.wait(timeout: .now() + 2) == .timedOut {
                 kill(process.processIdentifier, SIGKILL)
                 _ = exited.wait(timeout: .now() + 2)

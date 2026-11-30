@@ -5,160 +5,6 @@ import Testing
 // Every request in this file is answered by SpeedTestStubProtocol. The base URL uses the reserved .invalid host,
 // so a request that escaped the stub could not reach a real server either.
 
-enum SpeedTestStubReply: Sendable {
-    case respond(status: Int, bodyBytes: Int)
-    case fail(URLError.Code)
-    case hold
-}
-
-typealias SpeedTestStubHandler = @Sendable (_ path: String, _ bytes: Int?) -> SpeedTestStubReply
-
-final class SpeedTestStubBook: @unchecked Sendable {
-    static let shared = SpeedTestStubBook()
-
-    private let lock = NSLock()
-    private var handler: SpeedTestStubHandler = { _, _ in .respond(status: 200, bodyBytes: 0) }
-    private var started = 0
-    private var stopped = 0
-    private var unexpected: [String] = []
-
-    func reset(handler: @escaping SpeedTestStubHandler) {
-        lock.lock()
-        defer { lock.unlock() }
-        self.handler = handler
-        started = 0
-        stopped = 0
-        unexpected = []
-    }
-
-    func currentHandler() -> SpeedTestStubHandler {
-        lock.lock()
-        defer { lock.unlock() }
-        return handler
-    }
-
-    func recordStart() {
-        lock.lock()
-        defer { lock.unlock() }
-        started += 1
-    }
-
-    func recordStop() {
-        lock.lock()
-        defer { lock.unlock() }
-        stopped += 1
-    }
-
-    func recordUnexpected(_ description: String) {
-        lock.lock()
-        defer { lock.unlock() }
-        unexpected.append(description)
-    }
-
-    var requestsStarted: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return started
-    }
-
-    var requestsStopped: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return stopped
-    }
-
-    var unexpectedRequests: [String] {
-        lock.lock()
-        defer { lock.unlock() }
-        return unexpected
-    }
-}
-
-class SpeedTestStubProtocol: URLProtocol {
-    static let host = "speed.test.invalid"
-    static let userAgent = "StatusMonitor speed test"
-
-    override class func canInit(with request: URLRequest) -> Bool { true }
-
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-    override func startLoading() {
-        SpeedTestStubBook.shared.recordStart()
-        guard let url = request.url, let stubbed = Self.stubbedRoute(for: url), hasExpectedUserAgent else {
-            SpeedTestStubBook.shared.recordUnexpected(request.url?.absoluteString ?? "<no URL>")
-            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
-            return
-        }
-        if stubbed.path == "/__up" {
-            Self.drain(request.httpBodyStream)
-        }
-        switch SpeedTestStubBook.shared.currentHandler()(stubbed.path, stubbed.bytes) {
-        case let .respond(status, bodyBytes):
-            respond(url: url, status: status, bodyBytes: bodyBytes)
-        case let .fail(code):
-            client?.urlProtocol(self, didFailWithError: URLError(code))
-        case .hold:
-            break
-        }
-    }
-
-    override func stopLoading() {
-        SpeedTestStubBook.shared.recordStop()
-    }
-
-    private var hasExpectedUserAgent: Bool {
-        request.value(forHTTPHeaderField: "User-Agent") == Self.userAgent
-    }
-
-    private static func stubbedRoute(for url: URL) -> (path: String, bytes: Int?)? {
-        guard url.host == host, let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
-            return nil
-        }
-        let items = components.queryItems ?? []
-        switch components.path {
-        case "/__down":
-            guard items.count == 1, items[0].name == "bytes", let value = items[0].value, let count = Int(value) else {
-                return nil
-            }
-            return ("/__down", count)
-        case "/__up":
-            return items.isEmpty ? ("/__up", nil) : nil
-        default:
-            return nil
-        }
-    }
-
-    private static func drain(_ stream: InputStream?) {
-        guard let stream else { return }
-        stream.open()
-        defer { stream.close() }
-        var buffer = [UInt8](repeating: 0, count: 16_384)
-        while stream.hasBytesAvailable {
-            if stream.read(&buffer, maxLength: buffer.count) <= 0 { break }
-        }
-    }
-
-    private func respond(url: URL, status: Int, bodyBytes: Int) {
-        guard let response = HTTPURLResponse(
-            url: url,
-            statusCode: status,
-            httpVersion: "HTTP/1.1",
-            headerFields: ["Server-Timing": "cfRequestDuration;dur=0"]
-        ) else {
-            client?.urlProtocol(self, didFailWithError: URLError(.unknown))
-            return
-        }
-        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        var remaining = bodyBytes
-        while remaining > 0 {
-            let chunk = min(remaining, 65_536)
-            client?.urlProtocol(self, didLoad: Data(count: chunk))
-            remaining -= chunk
-        }
-        client?.urlProtocolDidFinishLoading(self)
-    }
-}
-
 @Suite("CloudflareSpeedTestClient", .serialized, .timeLimit(.minutes(1)))
 struct CloudflareSpeedTestClientTests {
     private let testBase = URL(string: "https://speed.test.invalid")!
@@ -205,11 +51,89 @@ struct CloudflareSpeedTestClientTests {
         SpeedTestStubBook.shared.reset { path, bytes in
             path == "/__down" ? .respond(status: 200, bodyBytes: bytes ?? 0) : .respond(status: 200, bodyBytes: 0)
         }
+        let log = SpeedTestProgressLog()
+        let result = try await makeClient().run { log.record($0) }
+        let downloadMbps = try #require(result.downloadMbps)
+        #expect(downloadMbps > 0)
+        #expect(result.uploadMbps != nil)
+        #expect(result.packetLossPercent == nil)
+        expectNoUnexpectedRequests()
+    }
+
+    @Test("progress arrives in the order latency, download, upload")
+    func progressOrder() async throws {
+        SpeedTestStubBook.shared.reset { _, bytes in .respond(status: 200, bodyBytes: bytes ?? 0) }
+        let log = SpeedTestProgressLog()
+        _ = try await makeClient().run { log.record($0) }
+        let phases = log.phases
+        #expect(phases.first == "latency")
+        #expect(phases.filter { $0 == "latency" }.count == 1)
+        let lastDownload = try #require(phases.lastIndex(of: "download"))
+        let firstUpload = try #require(phases.firstIndex(of: "upload"))
+        #expect(lastDownload < firstUpload)
+        expectNoUnexpectedRequests()
+    }
+
+    @Test("an upload run completes with an upload rate")
+    func uploadRunReturnsRate() async throws {
+        SpeedTestStubBook.shared.reset { _, bytes in .respond(status: 200, bodyBytes: bytes ?? 0) }
+        let result = try await makeClient().run { _ in }
+        let uploadMbps = try #require(result.uploadMbps)
+        #expect(uploadMbps >= 0)
+        expectNoUnexpectedRequests()
+    }
+
+    @Test("the download data cap ends the download phase before the measured duration")
+    func downloadCapEndsPhaseEarly() async throws {
+        SpeedTestStubBook.shared.reset { _, bytes in .respond(status: 200, bodyBytes: bytes ?? 0) }
+        var tuning = fastTuning
+        tuning.downloadCap = 100_000
+        tuning.measuredDuration = 5
+        let log = SpeedTestProgressLog()
+        let started = Date()
+        _ = try await makeClient(tuning: tuning).run { log.record($0) }
+        let firstUpload = try #require(log.all.first { $0.progress.isUpload })
+        #expect(firstUpload.at.timeIntervalSince(started) < 2.5)
+        expectNoUnexpectedRequests()
+    }
+
+    @Test("one download stream failing does not fail the run while another succeeds")
+    func partialStreamFailure() async throws {
+        let counter = SpeedTestCallCounter()
+        SpeedTestStubBook.shared.reset { path, bytes in
+            if path == "/__down", (bytes ?? 0) > 0, counter.next() == 1 {
+                return .respond(status: 500, bodyBytes: 0)
+            }
+            return .respond(status: 200, bodyBytes: bytes ?? 0)
+        }
         let result = try await makeClient().run { _ in }
         let downloadMbps = try #require(result.downloadMbps)
         #expect(downloadMbps > 0)
-        #expect(result.packetLossPercent == nil)
         expectNoUnexpectedRequests()
+    }
+
+    @Test("a redirect to another host is not followed and fails the run")
+    func redirectToOtherHostRefused() async {
+        SpeedTestStubBook.shared.reset { path, bytes in
+            if path == "/__down", (bytes ?? 0) > 0 {
+                return .redirect(location: "https://other.test.invalid/__down?bytes=\(bytes ?? 0)")
+            }
+            return .respond(status: 200, bodyBytes: bytes ?? 0)
+        }
+        await #expect(throws: SpeedTestError.serviceUnavailable) {
+            try await makeClient().run { _ in }
+        }
+        expectNoUnexpectedRequests()
+    }
+
+    @Test("only same-host https redirects are allowed")
+    func redirectPolicy() throws {
+        let original = try #require(URL(string: "https://speed.test.invalid/__down?bytes=1"))
+        let sameHost = URL(string: "https://SPEED.test.invalid/other")
+        #expect(SpeedTestStream.allowsRedirect(from: original, to: sameHost))
+        #expect(!SpeedTestStream.allowsRedirect(from: original, to: URL(string: "http://speed.test.invalid/x")))
+        #expect(!SpeedTestStream.allowsRedirect(from: original, to: URL(string: "https://evil.invalid/x")))
+        #expect(!SpeedTestStream.allowsRedirect(from: original, to: nil))
     }
 
     @Test("an offline error maps to offline and stops at the first request")
@@ -262,9 +186,15 @@ struct CloudflareSpeedTestClientTests {
             try await Task.sleep(nanoseconds: 10_000_000)
             waited += 1
         }
+        try #require(SpeedTestStubBook.shared.requestsStarted > 0)
         task.cancel()
         await #expect(throws: SpeedTestError.cancelled) {
             try await task.value
+        }
+        var polled = 0
+        while SpeedTestStubBook.shared.requestsStopped == 0 && polled < 200 {
+            try await Task.sleep(nanoseconds: 10_000_000)
+            polled += 1
         }
         #expect(SpeedTestStubBook.shared.requestsStopped >= 1)
         expectNoUnexpectedRequests()
@@ -306,5 +236,12 @@ struct CloudflareSpeedTestClientTests {
             try await makeClient().run { _ in }
         }
         expectNoUnexpectedRequests()
+    }
+}
+
+private extension SpeedTestProgress {
+    var isUpload: Bool {
+        if case .upload = self { return true }
+        return false
     }
 }

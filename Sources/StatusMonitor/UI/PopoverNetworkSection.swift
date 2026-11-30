@@ -29,15 +29,16 @@ struct PopoverNetworkSection: View {
         PopoverSectionCard(title: "Network", shown: shown, onToggle: onToggle) {
             VStack(alignment: .leading, spacing: 8) {
                 if directions.contains(.download) {
-                    arrowRow("↓ Download", Format.rate(downBps), PopoverPalette.downloadArrow)
+                    arrowRow("↓", "Download", Format.rate(downBps), PopoverPalette.downloadArrow)
                 }
                 if directions.contains(.upload) {
-                    arrowRow("↑ Upload", Format.rate(upBps), PopoverPalette.accent)
+                    arrowRow("↑", "Upload", Format.rate(upBps), PopoverPalette.accent)
                 }
                 if !lines.isEmpty, !upHistory.samples.isEmpty {
                     ChartHoverChart(
                         lines: lines,
                         yDomain: nil,
+                        accessibilityName: "Network history",
                         tooltip: { index in
                             guard let upValue = upHistory.value(at: index),
                                   let downValue = downHistory.value(at: index) else { return [] }
@@ -79,10 +80,8 @@ struct PopoverNetworkSection: View {
     }
 
     /// A label whose arrow takes its own colour, then the value in the text colour.
-    private func arrowRow(_ label: String, _ value: String, _ arrowColor: Color) -> some View {
-        let arrow = String(label.prefix(1))
-        let name = String(label.dropFirst(2))
-        return HStack(spacing: 0) {
+    private func arrowRow(_ arrow: String, _ name: String, _ value: String, _ arrowColor: Color) -> some View {
+        HStack(spacing: 0) {
             Text(arrow + " ")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(arrowColor)

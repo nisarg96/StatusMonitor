@@ -28,6 +28,7 @@ struct PopoverDiskSection: View {
                             ChartLine(id: "write", history: write, color: PopoverPalette.download, dashed: true)
                         ],
                         yDomain: nil,
+                        accessibilityName: "Disk history",
                         tooltip: { index in
                             guard let readBps = read.value(at: index), let writeBps = write.value(at: index) else {
                                 return []

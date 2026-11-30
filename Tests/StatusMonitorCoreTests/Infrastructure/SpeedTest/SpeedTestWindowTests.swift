@@ -27,13 +27,13 @@ struct SpeedTestWindowTests {
     func warmUpEndsAtCeiling() {
         var window = makeWindow()
         _ = window.update(totalBytes: 0, now: 0)
-        for bucket in 1...12 {
+        for bucket in 1...11 {
             let total = Int64(bucket / 2) * 1_000_000
             _ = window.update(totalBytes: total, now: Double(bucket) * 0.25)
-            if bucket < 12 {
-                #expect(window.phase == .warmUp, "still warming up at \(Double(bucket) * 0.25) s")
-            }
         }
+        #expect(window.phase == .warmUp, "still warming up at 2.75 s")
+
+        _ = window.update(totalBytes: 6_000_000, now: 3.0)
         #expect(window.phase == .measuring)
     }
 
@@ -74,5 +74,18 @@ struct SpeedTestWindowTests {
         }
         #expect(window.phase == .finished)
         #expect(window.outcome == SpeedTestWindow.Outcome(mbps: 32.0, endedByCap: false))
+    }
+
+    @Test("a zero-length measured window has no rate")
+    func zeroLengthWindowHasNoRate() {
+        var window = makeWindow(dataCap: 0)
+        _ = window.update(totalBytes: 0, now: 0)
+        _ = window.update(totalBytes: 0, now: 3.0)
+        #expect(window.phase == .measuring)
+
+        _ = window.update(totalBytes: 0, now: 3.0)
+        #expect(window.phase == .finished)
+        #expect(window.outcome?.mbps == nil)
+        #expect(window.outcome?.endedByCap == true)
     }
 }

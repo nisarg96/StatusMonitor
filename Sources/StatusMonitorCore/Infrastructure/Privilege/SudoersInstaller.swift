@@ -27,9 +27,9 @@ public final class SudoersInstaller: PurgePermissionService {
      - Parameters:
        - executor: Checks whether the rule is active, and is told when the rule changes.
      */
-    public init(executor: SudoersPurgeExecutor = SudoersPurgeExecutor()) {
+    public init(executor: SudoersPurgeExecutor) {
         self.executor = executor
-        self.runPrivileged = { try SudoersInstaller.runAsAdministrator($0) }
+        self.runPrivileged = { try SudoersInstaller.runAsAdministrator($0, runProcess: SudoersInstaller.runProcess) }
     }
 
     /**
@@ -132,23 +132,37 @@ public final class SudoersInstaller: PurgePermissionService {
     }
 
     /**
+     Runs one child process and reports its exit status and combined output.
+
+     - Parameters:
+       - path: Absolute path of the executable.
+       - arguments: Command-line arguments.
+     - Returns: The exit status (-1 if the process could not be launched) and the decoded output.
+     */
+    typealias ProcessRunner = (_ path: String, _ arguments: [String]) -> (status: Int32, output: String)
+
+    /// The exact text `osascript` prints when the user dismisses the administrator prompt.
+    static let cancelMarker = "(-128)"
+
+    /**
      Runs a shell command as root with the standard macOS administrator prompt.
 
      The command is escaped for an AppleScript string literal before it is sent to `osascript`.
 
      - Parameters:
        - shellCommand: The shell command to run as root.
+       - runProcess: Runs `osascript`. Tests inject a fake, so no prompt is shown.
      - Throws: `PurgePermissionError.cancelled` when the user dismisses the prompt (AppleScript error -128), and
        `PurgePermissionError.commandFailed` for any other non-zero exit.
      */
-    static func runAsAdministrator(_ shellCommand: String) throws {
+    static func runAsAdministrator(_ shellCommand: String, runProcess: ProcessRunner) throws {
         let escaped = shellCommand
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
         let script = "do shell script \"\(escaped)\" with administrator privileges"
-        let result = runProcess("/usr/bin/osascript", arguments: ["-e", script])
+        let result = runProcess("/usr/bin/osascript", ["-e", script])
         if result.status == 0 { return }
-        if result.output.contains("-128") { throw PurgePermissionError.cancelled }
+        if result.output.contains(cancelMarker) { throw PurgePermissionError.cancelled }
         throw PurgePermissionError.commandFailed(result.output.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 

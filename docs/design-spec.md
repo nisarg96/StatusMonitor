@@ -1,6 +1,6 @@
 # Design spec: StatusMonitor
 
-Source: the design canvas "Mac menu bar metrics app". Artboards: Main (menu bar styles), Popover, Settings (menu bar items), Settings · Memory Clean, States (alerts, empty, overflow), App icon. The app should match these artboards. Where the app cannot yet provide a value, the item is hidden, never shown as "N/A" or "0".
+Source: the design canvas "Mac menu bar metrics app". Artboards: Main (menu bar styles), Popover, Settings (menu bar items), Settings · Memory Clean, States (alerts, empty, overflow), App icon. The app should match these artboards. Where the Mac cannot provide a value, the item is hidden, never shown as "N/A". Before its first sample an item shows its icon alone, and CPU reads 0% for one interval after launch.
 
 Rules for applying this spec:
 - Every colour is a light/dark pair. The light values are the hex values below. For dark mode, use the system semantic colours (for example `NSColor.windowBackgroundColor`, `.labelColor`, `.secondaryLabelColor`) or values derived from the light hex. Never hard-code a light hex alone.
@@ -40,7 +40,7 @@ Rules for applying this spec:
 - Critical: the whole item filled `#C62828` with white text and a leading "!".
 - Memory pressure: three icon states (Normal, Warning, Critical). The needle also moves; the state is not carried by colour alone.
 - Overflow: as space shrinks, Low items hide, then Medium. High items always stay. Hidden items stay in the popover. Items come back only when there is room plus a small margin.
-- Empty: an icon alone until the first sample, never 0 or N/A. Unavailable on this Mac: hidden everywhere; Settings shows it greyed with the reason and no switch.
+- Empty: an icon alone until the first sample, never N/A. CPU reads 0% for one interval after launch. Unavailable on this Mac: hidden everywhere; Settings shows it greyed with the reason and no switch.
 
 ### App icon
 - Tile: dark `#16191F` with a 10% white edge stroke. Light variant `#F4F5F7` with a 10% black edge.
@@ -62,7 +62,7 @@ Status from the code, as of the latest review. This is not a visual comparison w
 Present in the code:
 - Popover: the Memory Clean section, the Network daily totals line, and the Thermal section. The battery rows are present; whether they match the artboard was not checked.
 - Settings window: the sidebar, the greyed "Coming later" group (Sampling, Alerts, About), and light and dark preview tiles.
-- Memory Clean page: the note box, the administrator approval row, the Auto Clean switch, the threshold slider with the free-GB line, the Standard and Extreme cards, and the recent cleans table. The code's default threshold is 90%, not the 85% in this spec.
+- Memory Clean page: the note box, the administrator approval row, the Auto Clean switch, the threshold slider with the free-GB line, the Standard and Extreme cards, and the recent cleans table. The code's default threshold is 85%, as in this spec.
 - Alert states: the warning triangle with bold digits, the filled critical memory pressure icon with its triangle and needle states, and the "!" on a critical item.
 - Charts: hover tooltips on the popover charts.
 

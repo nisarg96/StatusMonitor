@@ -148,4 +148,28 @@ struct AutoCleanCoordinatorHardeningTests {
         deferred.drain()
         #expect(purge.purgeCalls == 1)
     }
+
+    @Test("a skipped clean does not bypass the re-probe throttle")
+    func skippedCleanKeepsReprobeThrottle() {
+        let purge = CoordinatorPurgeDouble()
+        let clock = CoordinatorClock(epoch: 1_000)
+        let mono = FakeClock()
+        let coordinator = Self.makeCoordinator(purge: purge, clock: clock, mono: mono)
+        coordinator.primeAvailability()
+        #expect(purge.availabilityChecks == 1)
+
+        purge.available = false
+        #expect(coordinator.tick(usedPercent: 95, settings: Self.settings) == .skip(reason: .notSustained))
+        mono.advance(seconds: 30)
+        #expect(coordinator.tick(usedPercent: 95, settings: Self.settings) == .clean)
+        #expect(purge.availabilityChecks == 2)
+
+        mono.advance(seconds: 2)
+        #expect(coordinator.tick(usedPercent: 95, settings: Self.settings) == .skip(reason: .helperNotAvailable))
+        #expect(purge.availabilityChecks == 2)
+
+        clock.epoch += AutoCleanCoordinator.reprobeIntervalSeconds
+        _ = coordinator.tick(usedPercent: 95, settings: Self.settings)
+        #expect(purge.availabilityChecks == 3)
+    }
 }

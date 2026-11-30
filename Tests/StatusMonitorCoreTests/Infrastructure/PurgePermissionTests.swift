@@ -39,6 +39,7 @@ struct SudoersInstallerCheckTests {
 
 }
 
+@MainActor
 @Suite("PurgePermissionViewModel")
 struct PurgePermissionViewModelTests {
     private func makeViewModel(_ service: FakePurgePermission) -> PurgePermissionViewModel {
@@ -73,6 +74,16 @@ struct PurgePermissionViewModelTests {
         let viewModel = makeViewModel(service)
         viewModel.install()
         #expect(viewModel.state == .failed(PurgePermissionError.cancelled.localizedDescription))
+    }
+
+    @Test("a failed uninstall ends failed with the error's description")
+    func uninstallFails() {
+        let service = FakePurgePermission()
+        service.installed = true
+        service.uninstallError = PurgePermissionError.commandFailed("rm failed")
+        let viewModel = makeViewModel(service)
+        viewModel.uninstall()
+        #expect(viewModel.state == .failed(PurgePermissionError.commandFailed("rm failed").localizedDescription))
     }
 
     @Test("uninstall removes the rule")

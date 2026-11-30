@@ -60,21 +60,25 @@ public struct CloudflareSpeedTestClient: SpeedTestPort {
     private let tuning: Tuning
 
     /**
-     Creates a client.
+     Creates a client that measures against `defaultBaseURL`, which is https.
 
      - Parameters:
-       - baseURL: The service to measure against. Defaults to `defaultBaseURL`.
        - makeConfiguration: Supplies a fresh base configuration for each session. Defaults to an ephemeral one.
        - clock: Returns monotonic seconds. Defaults to the system's monotonic clock.
      */
     public init(
-        baseURL: URL = CloudflareSpeedTestClient.defaultBaseURL,
         makeConfiguration: @escaping () -> URLSessionConfiguration = { URLSessionConfiguration.ephemeral },
         clock: @escaping () -> TimeInterval = CloudflareSpeedTestClient.systemClock
     ) {
-        self.init(baseURL: baseURL, makeConfiguration: makeConfiguration, clock: clock, tuning: .standard)
+        self.init(
+            baseURL: Self.defaultBaseURL,
+            makeConfiguration: makeConfiguration,
+            clock: clock,
+            tuning: .standard
+        )
     }
 
+    /// Creates a client against any base URL and tuning. Internal, so only tests can point it away from the default.
     init(
         baseURL: URL,
         makeConfiguration: @escaping () -> URLSessionConfiguration,

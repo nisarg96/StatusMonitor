@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import StatusMonitorCore
 
+@MainActor
 @Suite("MemoryCleanViewModel")
 struct MemoryCleanViewModelTests {
     /// Runs the work inline, so the tests see the final state without waiting.
@@ -25,11 +26,16 @@ struct MemoryCleanViewModelTests {
 
     @Test("the list keeps only the most recent entries")
     func capsList() {
-        let model = MemoryCleanViewModel(clean: { self.outcome($0) }, runner: inline)
-        for _ in 0..<(MemoryCleanViewModel.maxRecent + 3) {
+        var clock = Date(timeIntervalSince1970: 0)
+        let model = MemoryCleanViewModel(clean: { self.outcome($0) }, now: { clock }, runner: inline)
+        let total = MemoryCleanViewModel.maxRecent + 3
+        for index in 0..<total {
+            clock = Date(timeIntervalSince1970: Double(index))
             model.clean(.standard)
         }
         #expect(model.recent.count == MemoryCleanViewModel.maxRecent)
+        #expect(model.recent.first?.date == Date(timeIntervalSince1970: Double(total - 1)))
+        #expect(model.recent.last?.date == Date(timeIntervalSince1970: Double(total - MemoryCleanViewModel.maxRecent)))
     }
 
     @Test("a second clean is ignored while one is running")

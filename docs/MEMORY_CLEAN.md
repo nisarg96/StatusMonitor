@@ -18,8 +18,6 @@ Checked against the code in this review.
 
 **Not verified on a real Mac:** the install path (the administrator prompt, the `visudo` check, and the `install` step), a real Standard or Extreme clean, and whether `memory_pressure -l warn` needs root. See `LIMITATIONS.md`.
 
-**Planned, not in the code yet:** the Auto Clean rule changes described under "Auto Clean" below.
-
 ## Privilege mechanism
 
 `/usr/sbin/purge` requires root. On the test machine a non-root run fails with `Unable to purge disk buffers: Operation not permitted`.
@@ -71,27 +69,22 @@ There are two different measures, and they are not interchangeable.
 
 - Auto Clean is off by default.
 - The trigger is used RAM as a percentage of physical RAM. It is compared with the threshold on every refresh of the monitor, which runs every 2 s while the popover is open and every 5 s while it is closed.
-- The threshold is a slider from 70% to 100% in 5-point steps. The default in the code is **90%**. The planned default is **85%**.
+- The threshold is a slider from 70% to 100% in 5-point steps. The default is **85%**.
 
-### Current behaviour (in the code)
+### Behaviour
 
-- A Standard clean starts on the first refresh where used RAM is at or above the threshold, if the helper is available and the cooldown has passed.
-- The cooldown is a fixed 180 s from the last clean. It cannot be configured below 180 s, and it cannot be turned off.
-- The clean runs in the background. Auto Clean and manual cleans each have their own in-flight guard, so an Auto Clean can run while a manual clean is running, and the reverse.
-
-### Planned behaviour (in progress, not in the code yet)
-
-- **Sustain:** used RAM must stay at or above the threshold for 30 s of measured time before a clean starts. The time is measured from timestamps, not counted in refreshes.
-- **Default threshold:** 85%.
-- **Re-arm:** after a clean, Auto Clean does not fire again until used RAM falls 5 points below the threshold.
-- **Cooldown:** 180 s after a clean. After an ineffective clean, meaning under 256 MiB of available memory freed, the cooldown doubles, up to a maximum of 1800 s. How the cooldown returns to 180 s after an effective clean is not yet specified.
-- **Pause:** after 3 failed cleans, Auto Clean pauses. What counts as a failed clean, and how a pause ends other than by relaunch, is not yet specified.
-- **Shared guard:** an Auto Clean and a manual clean share one in-flight guard. A clean started by hand blocks Auto Clean while it runs, and the reverse.
-- **State:** the backoff, the failure count, and the pause live in memory only. They reset on relaunch. The last clean time stays in UserDefaults as it is today.
+- **Sustain:** used RAM must stay at or above the threshold for 30 s of measured time before a clean starts. The time is measured from monotonic timestamps, not counted in refreshes.
+- **Helper:** the clean runs only if the sudoers rule is installed. Otherwise Auto Clean does not clean.
+- **Re-arm:** after a clean, Auto Clean does not fire again until used RAM falls below the threshold minus 5 points.
+- **Cooldown:** at least 180 s from the last clean. It cannot be configured below 180 s, and it cannot be turned off. After an ineffective clean, meaning under 256 MiB of available memory freed (or a result that could not be measured), the cooldown doubles, up to 1800 s. It returns to 180 s after a clean that frees at least 256 MiB, or after used RAM has stayed below the threshold for 600 s.
+- **Pause:** three failed cleans in a row (a non-zero exit, or a timeout) pause Auto Clean. Turning Auto Clean off and on again clears the pause and the failure count.
+- **Shared guard:** Auto Clean and manual cleans share one in-flight slot in `MemoryCleanUseCase`, so only one clean runs at a time. A clean that starts while another runs is skipped. A manual clean also starts the cooldown.
+- **State:** the sustain timer, backoff, failure count, and pause live in memory only and reset on relaunch. The last clean time stays in UserDefaults.
+- The clean runs in the background.
 
 ### Known limitation: the trigger and the purge measure different things
 
-The trigger uses used RAM, which does not include file-backed cache. `purge` releases inactive file cache, and that cache is not part of used RAM. A clean therefore seldom lowers used RAM by much. Used RAM can stay at or above the threshold after a clean, and Auto Clean can keep firing once each cooldown ends. The backoff in the planned change limits how often this happens. It does not change what `purge` can free.
+The trigger uses used RAM, which does not include file-backed cache. `purge` releases inactive file cache, and that cache is not part of used RAM. A clean therefore seldom lowers used RAM by much. Used RAM can stay at or above the threshold after a clean, and Auto Clean can keep firing once each cooldown ends. The backoff limits how often this happens. It does not change what `purge` can free.
 
 ## Cooldown and the clock
 

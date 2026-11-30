@@ -18,3 +18,22 @@ struct MenuBarItemConfigDecodeTests {
         #expect(config.onClick == .nothing)
     }
 }
+
+@Suite("MetricSettings item config")
+struct MetricSettingsItemConfigTests {
+    @Test("a stored style the item does not allow falls back to the item's default style")
+    func disallowedStyleIsClamped() {
+        let stored = MenuBarItemConfig(style: .grouped, hideWhenIdle: true)
+        let settings = MetricSettings(menuBarItemConfigs: [.cpu: stored])
+        let config = settings.itemConfig(for: .cpu)
+
+        #expect(config.style == MenuBarItemConfig.defaults(for: .cpu).style)
+        #expect(config.hideWhenIdle == true)
+    }
+
+    @Test("an allowed stored style is kept")
+    func allowedStyleIsKept() {
+        let settings = MetricSettings(menuBarItemConfigs: [.cpu: MenuBarItemConfig(style: .ring)])
+        #expect(settings.itemConfig(for: .cpu).style == .ring)
+    }
+}

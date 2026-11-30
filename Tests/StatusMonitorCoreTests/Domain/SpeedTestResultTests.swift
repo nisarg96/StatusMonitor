@@ -20,7 +20,6 @@ struct SpeedTestResultTests {
     func nilNeverBecomesZero() {
         let result = SpeedTestResult(downloadMbps: 80.0, measuredAt: Date(timeIntervalSince1970: 0))
         #expect(result.uploadMbps == nil)
-        #expect(result.uploadMbps != 0)
         #expect(result.downloadMbps == 80.0)
     }
 }

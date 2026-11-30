@@ -1,6 +1,6 @@
 # Limitations
 
-This file records what could not be verified or made to work reliably on the test machine. A hidden metric is always preferred to a wrong one, so unsupported features are hidden at runtime rather than shown as 0 or N/A.
+This file records what could not be verified or made to work reliably on the test machine. A hidden metric is always preferred to a wrong one, so unsupported features are hidden at runtime rather than shown as N/A.
 
 ## Test machine
 
@@ -33,7 +33,7 @@ The statuses below are the results recorded on the test machine. The latest code
 
 ## Memory Clean: status
 
-**Built, with unit tests under `Tests/StatusMonitorCoreTests/`:** the Auto Clean decision (threshold, cooldown, and skip reasons), the Auto Clean coordinator (helper check off the caller's thread, priming at launch, clock moved back), the Standard and Extreme step runner with per-step measured deltas, the available-memory formula, the sudoers executor, the sudoers rule text and install script, the purge permission view model, the Memory Clean view model, and the persisted cooldown timestamp. The sudoers executor test that calls `/usr/bin/sudo -n -l` runs real `sudo`, but it does not prompt.
+**Built, with unit tests under `Tests/StatusMonitorCoreTests/`:** the Auto Clean decision (threshold, cooldown, and skip reasons), the Auto Clean coordinator (helper check off the caller's thread, priming at launch, clock moved back), the Standard and Extreme step runner with per-step measured deltas, the available-memory formula, the sudoers executor, the sudoers rule text and install script, the purge permission view model, the Memory Clean view model, and the persisted cooldown timestamp. Tests do not call real `sudo` or `osascript`. The one remaining real-process test uses stand-in processes (`sleep`, `true`, `false`) to check the timeout and exit status handling. The Auto Clean rules (sustain, re-arm, backoff, pause, and the shared in-flight guard) are built.
 
 **Built, without automated tests of the on-screen behaviour:** the Settings page, the popover Memory Clean section, and the recent cleans list. These have not been checked by hand in this review.
 
@@ -41,7 +41,6 @@ The statuses below are the results recorded on the test machine. The latest code
 - Memory Hogs (listing processes).
 - Auto Clean on Close.
 - A button that opens the remediation log.
-- The Auto Clean rule changes described in `MEMORY_CLEAN.md` (sustain, re-arm, backoff, pause, and shared in-flight guard). These are planned, not in the code.
 
 **Known limitation of Auto Clean:** the trigger uses used RAM, which does not include file-backed cache. `purge` releases inactive file cache, so a clean seldom lowers used RAM by much, and Auto Clean can keep firing after each cooldown. See `MEMORY_CLEAN.md`.
 

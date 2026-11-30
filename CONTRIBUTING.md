@@ -54,6 +54,11 @@ Keep your fork's `main` in step with the original by running `git fetch upstream
 - Structure: a one-sentence summary ending with a period, an optional discussion paragraph, then `- Parameters:`, `- Returns:` and `- Throws:` where they apply.
 - Do not add `//` comments that only narrate what the code does. Keep a comment only when it records a constraint or a non-obvious reason, and put it in the declaration's doc comment.
 
-## Conventions
+## Architecture and conventions
 
-The layer rules, the TDD convention, and the known limitations are described in [LIMITATIONS.md](docs/LIMITATIONS.md) and the project's design notes in `docs/`.
+- **Layers.** `StatusMonitorCore` holds Domain (pure Swift, Foundation only), Application (use cases and the ports they need), Presentation (view models and formatting, no AppKit or SwiftUI) and Infrastructure (adapters that implement the ports). Dependencies point inward only: an outer layer may import an inner one, never the reverse. The `StatusMonitor` executable is a thin AppKit and SwiftUI shell, and only its composition root picks concrete adapters.
+- **One type per file**, with the file named after the type. Small enums may share a file.
+- **Test first.** Write the failing test, then the code. Tests use Swift Testing and fakes, and must not call real `sudo` or `osascript`.
+- **Documentation comments** are required on every public declaration (see above).
+- **No third-party dependencies**, and no shelling out to `top` or `ps`.
+- Known limitations are listed in [LIMITATIONS.md](docs/LIMITATIONS.md).

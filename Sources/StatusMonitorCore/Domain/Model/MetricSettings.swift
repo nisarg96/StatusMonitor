@@ -89,7 +89,12 @@ public struct MetricSettings: Equatable, Sendable {
     /// Off by default. When on, Standard Clean runs automatically once used RAM reaches the threshold.
     public var autoCleanEnabled: Bool
     /// Used-RAM percentage that triggers Auto Clean. Always a slider stop from 70 to 100.
-    public var autoCleanThresholdPercent: Int
+    public var autoCleanThresholdPercent: Int {
+        didSet {
+            let snapped = AutoCleanThreshold.snapped(autoCleanThresholdPercent)
+            if snapped != autoCleanThresholdPercent { autoCleanThresholdPercent = snapped }
+        }
+    }
     /// Per-item appearance and behaviour. A missing entry uses `MenuBarItemConfig.defaults`.
     public var menuBarItemConfigs: [MetricItemID: MenuBarItemConfig]
     /// The order of items in the Settings list, which is also the tie-break inside each priority level.

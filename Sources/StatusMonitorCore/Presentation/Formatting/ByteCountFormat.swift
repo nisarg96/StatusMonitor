@@ -17,13 +17,8 @@ public enum ByteCountFormat {
      */
     public static func text(_ bytes: Double) -> String {
         let units = ["B", "KB", "MB", "GB", "TB"]
-        var value = max(0, bytes)
-        var index = 0
-        while value >= 1024 && index < units.count - 1 {
-            value /= 1024
-            index += 1
-        }
-        let number = index == 0 ? String(format: "%.0f", value) : String(format: "%.1f", value)
-        return "\(number) \(units[index])"
+        let scaled = ByteUnits.scaled(bytes, unitCount: units.count)
+        let number = ByteUnits.number(scaled.value, index: scaled.index)
+        return "\(number) \(units[scaled.index])"
     }
 }

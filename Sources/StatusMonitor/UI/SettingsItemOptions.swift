@@ -17,7 +17,7 @@ struct SettingsItemOptions: View {
                     Toggle("Hide while idle", isOn: bindings.hideWhenIdle(item, config))
                     HStack(spacing: 8) {
                         Text("Idle below")
-                        numberField(bindings.idleKB(item, config), width: 80)
+                        numberField(bindings.idleKB(item, config), label: "Idle below, KB per second", width: 80)
                         Text("KB/s").foregroundStyle(.secondary)
                     }
                     .disabled(!config.hideWhenIdle)
@@ -27,7 +27,11 @@ struct SettingsItemOptions: View {
                 Toggle("Warn above a threshold", isOn: bindings.warningOn(item, config))
                 HStack(spacing: 8) {
                     Text("Above")
-                    numberField(bindings.warningValue(item), width: 80)
+                    numberField(
+                        bindings.warningValue(item),
+                        label: "Warning threshold, \(SettingsItemPresentation.alertUnit(for: item))",
+                        width: 80
+                    )
                     Text(SettingsItemPresentation.alertUnit(for: item)).foregroundStyle(.secondary)
                 }
                 .disabled(config.alertAbove == nil)
@@ -51,13 +55,15 @@ struct SettingsItemOptions: View {
      Returns a compact numeric text field.
 
      - Parameter value: The binding that the field reads and writes.
+     - Parameter label: The field's accessible name.
      - Parameter width: The field's width, in points.
      - Returns: The field.
      */
-    private func numberField(_ value: Binding<Double>, width: CGFloat) -> some View {
-        TextField("", value: value, format: .number)
+    private func numberField(_ value: Binding<Double>, label: String, width: CGFloat) -> some View {
+        TextField(label, value: value, format: .number)
             .textFieldStyle(.roundedBorder)
             .frame(width: width)
             .labelsHidden()
+            .accessibilityLabel(label)
     }
 }

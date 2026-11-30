@@ -13,7 +13,7 @@ struct SettingsItemDetail: View {
     var speedTest: SpeedTestViewModel?
 
     private var config: MenuBarItemConfig { settings.settings.itemConfig(for: item) }
-    private var bindings: SettingsItemBindings { SettingsItemBindings(settings: settings, monitor: monitor) }
+    private var bindings: SettingsItemBindings { SettingsItemBindings(settings: settings) }
 
     var body: some View {
         ScrollView {

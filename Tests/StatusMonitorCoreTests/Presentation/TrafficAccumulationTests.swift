@@ -1,8 +1,10 @@
 import Testing
 @testable import StatusMonitorCore
 
+@MainActor
 @Suite("MonitorViewModel traffic totals")
 struct TrafficAccumulationTests {
+    @MainActor
     private struct Rig {
         let fakes = FakeSources()
         let scheduler = FakeRefreshScheduler()

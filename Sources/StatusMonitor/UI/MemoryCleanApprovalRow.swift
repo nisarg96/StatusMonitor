@@ -6,6 +6,8 @@ struct MemoryCleanApprovalRow: View {
     /// The purge approval state, which drives the pill and the button.
     @ObservedObject var purge: PurgePermissionViewModel
 
+    @StateObject private var confirmation = RemovalConfirmation()
+
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
@@ -17,7 +19,7 @@ struct MemoryCleanApprovalRow: View {
                 if case .failed(let message) = purge.state {
                     Text(message)
                         .font(.system(size: 11))
-                        .foregroundStyle(.red)
+                        .foregroundStyle(PopoverPalette.critical)
                 }
             }
             Spacer(minLength: 12)
@@ -44,7 +46,15 @@ struct MemoryCleanApprovalRow: View {
     private var actionButton: some View {
         switch purge.state {
         case .installed:
-            Button("Remove") { purge.uninstall() }
+            Button("Remove") { confirmation.isPresented = true }
+                .confirmationDialog(
+                    "Remove administrator approval?", isPresented: $confirmation.isPresented, titleVisibility: .visible
+                ) {
+                    Button("Remove", role: .destructive) { purge.uninstall() }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Memory Clean will stop working until you install the approval again.")
+                }
         case .notInstalled, .failed:
             Button("Install…") { purge.install() }
         case .working:

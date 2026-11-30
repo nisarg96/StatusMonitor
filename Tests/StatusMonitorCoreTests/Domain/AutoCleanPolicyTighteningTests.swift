@@ -97,3 +97,14 @@ struct AutoCleanDecisionTighteningTests {
         #expect(AutoCleanDecision.effectiveFreedBytes == 256 * Self.mib)
     }
 }
+
+@Suite("AutoCleanDecision.SkipReason messages")
+struct AutoCleanSkipReasonMessageTests {
+    @Test("the paused and sustain messages follow the rule constants")
+    func messagesFollowConstants() {
+        #expect(AutoCleanDecision.SkipReason.paused.message
+            == "paused after \(AutoCleanDecision.maxConsecutiveFailures) failed cleans")
+        #expect(AutoCleanDecision.SkipReason.notSustained.message
+            == "RAM high for under \(Int(AutoCleanDecision.sustainSeconds)) s")
+    }
+}

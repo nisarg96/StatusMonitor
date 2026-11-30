@@ -30,7 +30,7 @@ struct SettingsMenuBarItemsPane: View {
     }
 
     private var itemList: some View {
-        let bindings = SettingsItemBindings(settings: settings, monitor: monitor)
+        let bindings = SettingsItemBindings(settings: settings)
         return List(selection: $navigation.selected) {
             ForEach(SettingsItemPresentation.listedItems(order: settings.settings.menuBarOrder), id: \.self) { item in
                 SettingsItemRow(

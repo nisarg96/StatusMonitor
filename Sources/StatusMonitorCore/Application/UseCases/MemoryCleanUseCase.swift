@@ -135,7 +135,7 @@ public final class MemoryCleanUseCase {
         guard reserveCleanSlot() else {
             return logged(CleanOutcome(
                 preset: preset, trigger: trigger,
-                skippedReason: "a clean is already running", steps: []
+                skippedReason: AutoCleanDecision.SkipReason.cleanInProgress.message, steps: []
             ))
         }
         return runReservedClean(preset, trigger: trigger)
@@ -156,7 +156,7 @@ public final class MemoryCleanUseCase {
         guard purge.isAvailable() else {
             return logged(CleanOutcome(
                 preset: preset, trigger: trigger,
-                skippedReason: "helper not available", steps: []
+                skippedReason: AutoCleanDecision.SkipReason.helperNotAvailable.message, steps: []
             ))
         }
         let steps = executeSteps(preset)

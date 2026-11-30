@@ -45,20 +45,24 @@ struct SettingsItemHistory: View {
     static func series(for item: MetricItemID, histories: [HistorySeries: SampleHistory]) -> [ChartSeries] {
         func values(_ key: HistorySeries) -> [Double] { histories[key]?.values ?? [] }
         switch item {
-        case .cpu: return [ChartSeries(id: "cpu", values: values(.cpu), color: Brand.accent)]
-        case .gpu: return [ChartSeries(id: "gpu", values: values(.gpu), color: Brand.accent)]
+        case .cpu: return [ChartSeries(id: "cpu", values: values(.cpu), color: SettingsPalette.chartPrimary)]
+        case .gpu: return [ChartSeries(id: "gpu", values: values(.gpu), color: SettingsPalette.chartPrimary)]
         case .network:
             return [
-                ChartSeries(id: "download", values: values(.networkDown), color: Brand.accent),
-                ChartSeries(id: "upload", values: values(.networkUp), color: Brand.warm, dashed: true)
+                ChartSeries(id: "download", values: values(.networkDown), color: SettingsPalette.chartPrimary),
+                ChartSeries(
+                    id: "upload", values: values(.networkUp), color: SettingsPalette.chartSecondary, dashed: true
+                )
             ]
         case .disk:
             return [
-                ChartSeries(id: "read", values: values(.diskRead), color: Brand.accent),
-                ChartSeries(id: "write", values: values(.diskWrite), color: Brand.warm, dashed: true)
+                ChartSeries(id: "read", values: values(.diskRead), color: SettingsPalette.chartPrimary),
+                ChartSeries(
+                    id: "write", values: values(.diskWrite), color: SettingsPalette.chartSecondary, dashed: true
+                )
             ]
         case .thermal:
-            return [ChartSeries(id: "temperature", values: values(.temperature), color: Brand.accent)]
+            return [ChartSeries(id: "temperature", values: values(.temperature), color: SettingsPalette.chartPrimary)]
         case .ram, .memoryPressure, .battery: return []
         }
     }

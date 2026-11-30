@@ -239,7 +239,8 @@ public final class AutoCleanCoordinator {
      Applies one finished automatic clean.
 
      A success resets the failure count and sets the backoff from the freed memory. A failed purge (non-zero exit, or a
-     timeout, which reports -1) counts toward the pause and drops the helper cache.
+     timeout, which reports -1) counts toward the pause and drops the helper cache. The probe time is kept, so the
+     60 second re-probe throttle still applies.
 
      A skipped outcome ran nothing, so there is nothing to disarm for and the coordinator stays armed. The helper was
      missing when the clean ran, so the coordinator's own flag is stale. It is dropped here, and the next tick re-probes
@@ -252,7 +253,6 @@ public final class AutoCleanCoordinator {
             armed = true
             stateLock.lock()
             helperReady = false
-            lastProbeEpoch = nil
             stateLock.unlock()
             return
         }
@@ -267,7 +267,6 @@ public final class AutoCleanCoordinator {
         invalidateHelperCache()
         stateLock.lock()
         helperReady = false
-        lastProbeEpoch = nil
         stateLock.unlock()
         if failureCount >= AutoCleanDecision.maxConsecutiveFailures {
             paused = true

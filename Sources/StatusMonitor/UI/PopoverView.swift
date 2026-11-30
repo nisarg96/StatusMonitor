@@ -39,13 +39,13 @@ struct PopoverView: View {
                 if cleanOnly {
                     cleanSection(metrics)
                 } else {
-                    cpuSection(metrics)
+                    cpuSection(metrics, rows)
                     gpuSection(metrics, caps)
                     pressureSection(metrics, caps, rows)
                     diskSection(metrics, caps)
                     batterySection(metrics, caps, rows)
                     thermalSection(metrics, caps, rows)
-                    networkSection(metrics)
+                    networkSection(metrics, rows)
                     if only == nil {
                         cleanSection(metrics)
                         PopoverLoginRow(settings: settings)
@@ -109,18 +109,19 @@ struct PopoverView: View {
     }
 
     @ViewBuilder
-    private func cpuSection(_ metrics: MetricSettings) -> some View {
+    private func cpuSection(_ metrics: MetricSettings, _ rows: [ReadoutRow]) -> some View {
         if shows(.cpu) {
             if monitor.snapshot.isSampled {
                 PopoverCPUSection(
                     snapshot: monitor.snapshot,
                     settings: metrics,
+                    ramAccent: rows.first { $0.id == "ram" }?.accent,
                     physicalBytes: physicalBytes,
                     history: monitor.timedHistories[.cpu] ?? TimedSampleHistory(),
                     onToggle: { settings.setShowCPU($0) }
                 )
             } else {
-                placeholderCard("CPU and memory", ids: ["cpu", "ram"], metrics: metrics,
+                placeholderCard("CPU and memory", ids: ["cpu", "ram"], rows: rows,
                                 shown: metrics.showCPU, onToggle: { settings.setShowCPU($0) })
             }
         }
@@ -128,10 +129,9 @@ struct PopoverView: View {
 
     /// Before the first sample, a card keeps its header and shows its readout rows as "--", with no chart.
     private func placeholderCard(
-        _ title: String, ids: [String], metrics: MetricSettings, shown: Bool, onToggle: @escaping (Bool) -> Void
+        _ title: String, ids: [String], rows: [ReadoutRow], shown: Bool, onToggle: @escaping (Bool) -> Void
     ) -> some View {
-        let rows = ReadoutBuilder.rows(for: monitor.snapshot, settings: metrics)
-        return PopoverMetricSection(
+        PopoverMetricSection(
             title: title, shown: shown, onToggle: onToggle,
             lines: rows.filter { ids.contains($0.id) }.map { makeLine($0) }
         )
@@ -170,7 +170,7 @@ struct PopoverView: View {
     }
 
     @ViewBuilder
-    private func networkSection(_ metrics: MetricSettings) -> some View {
+    private func networkSection(_ metrics: MetricSettings, _ rows: [ReadoutRow]) -> some View {
         if shows(.network) {
             if monitor.snapshot.isSampled {
                 PopoverNetworkSection(
@@ -185,7 +185,7 @@ struct PopoverView: View {
                     speedTest: speedTest
                 )
             } else {
-                placeholderCard("Network", ids: ["down", "up"], metrics: metrics,
+                placeholderCard("Network", ids: ["down", "up"], rows: rows,
                                 shown: metrics.showNetwork, onToggle: { settings.setShowNetwork($0) })
             }
         }

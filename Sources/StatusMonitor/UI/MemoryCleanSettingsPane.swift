@@ -69,6 +69,8 @@ struct MemoryCleanSettingsPane: View {
             in: Double(AutoCleanThreshold.minimumPercent)...Double(AutoCleanThreshold.maximumPercent),
             step: Double(AutoCleanThreshold.stepPercent))
             .disabled(!settings.settings.autoCleanEnabled)
+            .accessibilityLabel("Auto Clean threshold")
+            .accessibilityValue("\(settings.settings.autoCleanThresholdPercent) percent")
             GeometryReader { geometry in
                 ForEach(Array(AutoCleanThreshold.stops.enumerated()), id: \.offset) { index, stop in
                     Text("\(stop)%")

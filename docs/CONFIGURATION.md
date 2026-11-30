@@ -37,12 +37,10 @@ Settings are stored in UserDefaults under the app's domain, `com.example.StatusM
 | Setting | Default | Range | Key | Status |
 |---|---|---|---|---|
 | Auto Clean on/off | off | on/off | `autoCleanEnabled` | Implemented. Settings > Memory Clean, and the popover switch. |
-| Auto Clean threshold | 85 (the code currently uses 90; see below) | 70% to 100%, in 5-point steps | `autoCleanThresholdPercent` | Implemented. Slider in Settings > Memory Clean. The range and snapping are built. The default changes to 85 in the planned change. |
-| Auto Clean cooldown | 180 s, a floor that cannot be configured or turned off | Fixed | `remediation.lastCleanAt` holds the time of the last clean | Implemented at 180 s. The planned change doubles it to 1800 s after an ineffective clean. |
+| Auto Clean threshold | 85 | 70% to 100%, in 5-point steps | `autoCleanThresholdPercent` | Implemented. Slider in Settings > Memory Clean. The range and snapping are built. |
+| Auto Clean cooldown | 180 s, a floor that cannot be configured or turned off | Fixed | `remediation.lastCleanAt` holds the time of the last clean | Implemented. The cooldown doubles after an ineffective clean, up to 1800 s, and returns to 180 s after an effective clean or 600 s below the threshold. |
 
-Planned fixed values, in the change in progress (not in the code yet): sustain period 30 s of measured time, re-arm margin 5 points below the threshold, ineffective clean under 256 MiB freed, pause after 3 failed cleans. See `MEMORY_CLEAN.md`.
-
-The default threshold is 90 in the code today (`AutoCleanThreshold.defaultPercent`). The documented default is 85, which the planned change sets.
+Other fixed values: sustain period 30 s of measured time, re-arm margin 5 points below the threshold, ineffective clean under 256 MiB freed, pause after 3 failed cleans. See `MEMORY_CLEAN.md`.
 
 ## Helper
 

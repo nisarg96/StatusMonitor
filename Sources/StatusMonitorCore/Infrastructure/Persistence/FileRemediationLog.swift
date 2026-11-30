@@ -4,9 +4,15 @@ import Foundation
  Appends one line per clean attempt to ~/Library/Logs/StatusMonitor/remediation.log.
 
  Each line is "<ISO-8601 timestamp> <message>", so the file can be read with any text tool.
+ When the file grows past `maxBytes`, it is renamed to `remediation.log.1` (replacing an older one)
+ and a new file starts.
  */
 public final class FileRemediationLog: RemediationLogWriter {
+    /// Default size at which the log is rotated: 1 MiB.
+    public static let defaultMaxBytes = 1_048_576
+
     private let url: URL
+    private let maxBytes: Int
     private let lock = NSLock()
     private let formatter = ISO8601DateFormatter()
 
@@ -15,9 +21,11 @@ public final class FileRemediationLog: RemediationLogWriter {
 
      - Parameters:
        - url: The log file. Its directory is created on the first write.
+       - maxBytes: The size above which the file is rotated before the next write. Defaults to 1 MiB.
      */
-    public init(url: URL = FileRemediationLog.defaultURL) {
+    public init(url: URL = FileRemediationLog.defaultURL, maxBytes: Int = FileRemediationLog.defaultMaxBytes) {
         self.url = url
+        self.maxBytes = maxBytes
     }
 
     /// The default log file, `remediation.log` under `~/Library/Logs/StatusMonitor/`, in the current user's home.
@@ -42,6 +50,7 @@ public final class FileRemediationLog: RemediationLogWriter {
             try FileManager.default.createDirectory(
                 at: url.deletingLastPathComponent(), withIntermediateDirectories: true
             )
+            rotateIfNeeded()
             if FileManager.default.fileExists(atPath: url.path) {
                 let handle = try FileHandle(forWritingTo: url)
                 defer { try? handle.close() }
@@ -52,5 +61,14 @@ public final class FileRemediationLog: RemediationLogWriter {
             }
         } catch {
         }
+    }
+
+    private func rotateIfNeeded() {
+        let manager = FileManager.default
+        let size = (try? manager.attributesOfItem(atPath: url.path))?[.size] as? Int
+        guard let size, size > maxBytes else { return }
+        let rotated = url.appendingPathExtension("1")
+        try? manager.removeItem(at: rotated)
+        try? manager.moveItem(at: url, to: rotated)
     }
 }

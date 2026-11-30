@@ -23,9 +23,11 @@ public struct MachCPUTickSource: CPUTickSource {
             MemoryLayout<host_cpu_load_info_data_t>.size / MemoryLayout<integer_t>.size
         )
         let capacity = Int(count)
+        let host = mach_host_self()
+        defer { mach_port_deallocate(mach_task_self_, host) }
         let kernelResult = withUnsafeMutablePointer(to: &info) { ptr in
             ptr.withMemoryRebound(to: integer_t.self, capacity: capacity) {
-                host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, $0, &count)
+                host_statistics(host, HOST_CPU_LOAD_INFO, $0, &count)
             }
         }
         guard kernelResult == KERN_SUCCESS else { return nil }
@@ -58,9 +60,11 @@ public struct MachMemoryUsageSource: MemoryUsageSource {
             MemoryLayout<vm_statistics64_data_t>.size / MemoryLayout<integer_t>.size
         )
         let capacity = Int(count)
+        let host = mach_host_self()
+        defer { mach_port_deallocate(mach_task_self_, host) }
         let kernelResult = withUnsafeMutablePointer(to: &stats) { ptr in
             ptr.withMemoryRebound(to: integer_t.self, capacity: capacity) {
-                host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
+                host_statistics64(host, HOST_VM_INFO64, $0, &count)
             }
         }
         guard kernelResult == KERN_SUCCESS else { return nil }

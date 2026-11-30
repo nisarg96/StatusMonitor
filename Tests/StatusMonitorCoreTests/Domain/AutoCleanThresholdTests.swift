@@ -136,11 +136,15 @@ struct AutoCleanDecisionTests {
     }
 }
 
+@MainActor
 @Suite("Auto Clean settings persistence")
 struct AutoCleanSettingsTests {
     @Test("the threshold is snapped on the way in, so a stored off-stop value cannot exist")
     func snappedOnInit() {
         #expect(MetricSettings(autoCleanThresholdPercent: 88).autoCleanThresholdPercent == 90)
+        var settings = MetricSettings()
+        settings.autoCleanThresholdPercent = 88
+        #expect(settings.autoCleanThresholdPercent == 90)
     }
 
     @Test("the settings view model stores the snapped slider value")

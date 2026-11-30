@@ -37,7 +37,7 @@ Each card is also rendered on its own, in light and dark.
 ## Features
 
 - **Live menu bar readouts** for CPU, RAM, network, disk, GPU, memory pressure, battery, and temperature. Only metrics your Mac can provide are shown.
-- **Popover with live details.** Each card matches an item you have on the menu bar, so turning an item off in Settings also removes its card. Cards cover CPU and memory, GPU, memory pressure, disk I/O, battery, network, and temperature and fans.
+- **Popover with live details.** Cards appear for every metric your Mac supports, whether or not the item is on the menu bar, and hiding an item in Settings leaves its card in place. Each card has its own switch for showing that item in the menu bar. Cards cover CPU and memory, GPU, memory pressure, disk I/O, battery, network, and temperature and fans.
 - **Speed test** on demand: press Run to measure download and upload in Mbit/s, latency and jitter. Nothing runs on its own. Packet loss is not measured yet.
 - **Battery details** on request: charge, health, cycle count, power source, Low Power Mode, and time remaining.
 - **Memory Clean** frees inactive memory using macOS's built-in `purge` command. It can run a Standard Clean or an Extreme Clean, and an **Auto Clean** can run it when used RAM passes a threshold you set.
@@ -125,7 +125,7 @@ Yes. It runs on both. GPU and temperature readings depend on what your Mac expos
 It samples at a low rate and only reads counters, so the impact is small. The refresh rate slows down while the popover is closed.
 
 **Why does a menu bar item sometimes not appear?**
-StatusMonitor never shows an item your Mac cannot measure, and it never displays placeholder values such as "N/A" or "0".
+StatusMonitor never shows an item your Mac cannot measure, and it never displays "N/A". Before its first sample an item shows its icon alone; CPU reads 0% for one interval after launch.
 
 **Is it safe to clear memory with Memory Clean?**
 It runs the standard macOS `purge` command, which releases inactive file-backed memory. It does not delete files or close apps.
@@ -133,11 +133,11 @@ It runs the standard macOS `purge` command, which releases inactive file-backed 
 ## Development
 
 ```sh
-swift test          # unit tests (no live system access)
+swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing   # unit tests
 ./lint.sh           # SwiftLint, using the project configuration
 ```
 
-The architecture follows clean architecture with MVVM. Dependencies point inward: `Domain` and `Application` know nothing about AppKit, SwiftUI, Mach, or IOKit. The layer rules, conventions, and known limitations are listed in [LIMITATIONS.md](docs/LIMITATIONS.md) and the project's contributor notes.
+The architecture follows clean architecture with MVVM. Dependencies point inward: `Domain` and `Application` know nothing about AppKit, SwiftUI, Mach, or IOKit. The layer rules and conventions are summarised in [CONTRIBUTING.md](CONTRIBUTING.md), and known limitations are listed in [LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ```
 Sources/StatusMonitorCore/    Domain, Application, Presentation (view models), Infrastructure (adapters)

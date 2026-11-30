@@ -63,4 +63,40 @@ struct SettingsItemPresentationTests {
     func priorityLabels() {
         #expect(MenuBarPriority.allCases.map(\.label) == ["High", "Medium", "Low"])
     }
+
+    @Test("every item has its display name")
+    func itemNames() {
+        let expected: [MetricItemID: String] = [
+            .cpu: "CPU", .ram: "RAM", .gpu: "GPU", .memoryPressure: "Memory pressure",
+            .network: "Network", .disk: "Disk I/O", .battery: "Battery", .thermal: "Temperature"
+        ]
+        #expect(Set(expected.keys) == Set(MetricItemID.allCases))
+        for item in MetricItemID.allCases {
+            #expect(SettingsItemPresentation.name(for: item) == expected[item])
+        }
+    }
+
+    @Test("every style has its label")
+    func allStyleLabels() {
+        let expected: [MenuBarItemStyle: String] = [
+            .value: "Value", .stacked: "Stacked", .bars: "Bars", .sparkline: "Sparkline",
+            .ring: "Ring", .grouped: "Grouped", .icon: "Icon only"
+        ]
+        #expect(Set(expected.keys) == Set(MenuBarItemStyle.allCases))
+        for style in MenuBarItemStyle.allCases {
+            #expect(SettingsItemPresentation.styleLabel(style) == expected[style])
+        }
+    }
+
+    @Test("only the items with their own collector report one")
+    func collectors() {
+        #expect(SettingsItemPresentation.collector(for: .gpu) == .gpu)
+        #expect(SettingsItemPresentation.collector(for: .memoryPressure) == .memoryPressure)
+        #expect(SettingsItemPresentation.collector(for: .disk) == .disk)
+        #expect(SettingsItemPresentation.collector(for: .battery) == .battery)
+        #expect(SettingsItemPresentation.collector(for: .thermal) == .thermal)
+        #expect(SettingsItemPresentation.collector(for: .cpu) == nil)
+        #expect(SettingsItemPresentation.collector(for: .ram) == nil)
+        #expect(SettingsItemPresentation.collector(for: .network) == nil)
+    }
 }

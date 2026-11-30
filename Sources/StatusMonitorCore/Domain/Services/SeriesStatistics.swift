@@ -96,8 +96,8 @@ public struct DailyTraffic: Equatable, Codable, Sendable {
         upBytesPerSecond: Double,
         seconds: Double
     ) -> DailyTraffic {
-        guard seconds > 0 else { return current ?? DailyTraffic(day: day) }
-        var next = (current?.day == day) ? (current ?? DailyTraffic(day: day)) : DailyTraffic(day: day)
+        var next = current.flatMap { $0.day == day ? $0 : nil } ?? DailyTraffic(day: day)
+        guard seconds > 0 else { return next }
         next.downBytes += max(0, downBytesPerSecond) * seconds
         next.upBytes += max(0, upBytesPerSecond) * seconds
         return next
@@ -113,6 +113,6 @@ public struct DailyTraffic: Equatable, Codable, Sendable {
      */
     public static func dayKey(for date: Date, calendar: Calendar = .current) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+        return String(format: "%04ld-%02ld-%02ld", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 }

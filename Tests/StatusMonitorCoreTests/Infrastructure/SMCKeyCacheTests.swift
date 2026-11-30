@@ -7,6 +7,8 @@ struct SMCKeyCacheTests {
     final class CountingKeyReader: AppleSMCConnection.KeyReading {
         private(set) var keyInfoLookups = 0
         var valueBytes: [UInt8] = [0x3E, 0x80]   // sp78 = 62.5
+        /// Per-key bytes. A key listed here overrides `valueBytes`.
+        var bytesByKey: [String: [UInt8]] = [:]
 
         func keyInfo(_ key: String) -> AppleSMCConnection.KeyInfo? {
             keyInfoLookups += 1
@@ -14,7 +16,7 @@ struct SMCKeyCacheTests {
         }
 
         func read(_ key: String, info: AppleSMCConnection.KeyInfo) -> (type: String, bytes: [UInt8])? {
-            (info.type, valueBytes)
+            (info.type, bytesByKey[key] ?? valueBytes)
         }
     }
 
@@ -32,10 +34,14 @@ struct SMCKeyCacheTests {
         let reader = CountingKeyReader()
         // 1e30 as a little-endian float: finite, but far too large to be an Int.
         let bits = Float(1e30).bitPattern
-        reader.valueBytes = (0..<4).map { UInt8((bits >> (8 * UInt32($0))) & 0xFF) }
+        reader.bytesByKey["F0Ac"] = (0..<4).map { UInt8((bits >> (8 * UInt32($0))) & 0xFF) }
         let fan = SMCThermalSource.Sensor(key: "F0Ac", info: .init(size: 4, type: "flt "))
-        let reading = SMCThermalSource.read(reader, temperatures: [], fans: [(index: 0, sensor: fan)])
-        #expect(reading == nil)
+        let temperature = SMCThermalSource.Sensor(key: "TC0P", info: .init(size: 2, type: "sp78"))
+        let reading = SMCThermalSource.read(
+            reader, temperatures: [temperature], fans: [(index: 0, sensor: fan)]
+        )
+        #expect(reading?.cpuTemperatureC == 62.5)
+        #expect(reading?.fans.isEmpty == true)
     }
 
     @Test("integer counts reject NaN, infinity, negatives and values above the bound")

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import StatusMonitorCore
 
+@MainActor
 @Suite("Battery detail toggles")
 struct BatteryDetailTests {
     private let fullBattery = BatteryReading(

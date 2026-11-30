@@ -130,10 +130,11 @@ enum MenuBarGlyphItems {
 
      - Parameters:
        - celsius: The temperature, in degrees Celsius.
-     - Returns: The temperature rounded to a whole degree, with the degree sign.
+     - Returns: The temperature rounded to a whole degree, with the degree sign, or "--" when it is not finite.
      */
     static func degrees(_ celsius: Double) -> String {
-        "\(Int(celsius.rounded()))°"
+        guard let whole = Format.roundedInt(celsius) else { return ReadoutBuilder.emptyValue }
+        return "\(whole)°"
     }
 
     /**

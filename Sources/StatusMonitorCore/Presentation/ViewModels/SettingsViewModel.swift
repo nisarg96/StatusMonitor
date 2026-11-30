@@ -6,6 +6,7 @@ import Foundation
 
  Every change is persisted immediately.
  */
+@MainActor
 public final class SettingsViewModel: ObservableObject {
     /// The current settings. Changed only through this view model's setters, each of which saves the change.
     @Published public private(set) var settings: MetricSettings
@@ -100,7 +101,7 @@ public final class SettingsViewModel: ObservableObject {
     }
 
     /// Bytes per second in one MB/s of the alert field. Uses 1024 steps.
-    public static let bytesPerMegabyte: Double = 1024 * 1024
+    public nonisolated static let bytesPerMegabyte: Double = ByteUnits.mib
 
     /**
      Returns the default alert threshold for an item, in the stored unit.
@@ -111,7 +112,7 @@ public final class SettingsViewModel: ObservableObject {
        - item: The status bar item.
      - Returns: 50 MB/s for network, 500 MB/s for disk, 90 °C for temperature, 80% otherwise.
      */
-    public static func defaultAlert(for item: MetricItemID) -> Double {
+    public nonisolated static func defaultAlert(for item: MetricItemID) -> Double {
         switch item {
         case .network: return 50 * bytesPerMegabyte
         case .disk: return 500 * bytesPerMegabyte

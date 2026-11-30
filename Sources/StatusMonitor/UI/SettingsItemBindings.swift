@@ -5,8 +5,6 @@ import SwiftUI
 struct SettingsItemBindings {
     /// The settings view model that the bindings write to.
     let settings: SettingsViewModel
-    /// The monitor, which supplies the capabilities that decide what the Mac can show.
-    let monitor: MonitorViewModel
 
     /**
      Returns a binding to whether an item is shown in the menu bar.
@@ -169,6 +167,8 @@ struct SettingsItemBindings {
     /**
      Returns a binding to whether one network direction is shown on the Network item and card.
 
+     Turning off the last shown direction is ignored, so at least one direction always stays on.
+
      - Parameter direction: The direction, download or upload.
      - Returns: The binding.
      */
@@ -176,6 +176,8 @@ struct SettingsItemBindings {
         Binding(
             get: { direction == .download ? settings.settings.showDownload : settings.settings.showUpload },
             set: { value in
+                let other = direction == .download ? settings.settings.showUpload : settings.settings.showDownload
+                guard value || other else { return }
                 switch direction {
                 case .download: settings.setShowDownload(value)
                 case .upload: settings.setShowUpload(value)

@@ -1,6 +1,7 @@
 import Testing
 @testable import StatusMonitorCore
 
+@MainActor
 @Suite("Empty state before the first sample")
 struct EmptyStateTests {
     private let sampled = SystemSnapshot(
@@ -24,8 +25,8 @@ struct EmptyStateTests {
     @Test("an unsampled snapshot has no menu bar value segment and the fallback title is SM")
     func noSegmentWithoutSample() {
         let settings = MetricSettings()
-        #expect(MenuBarItemFormatter.segment(for: .cpu, snapshot: unsampled, settings: settings) == nil)
-        #expect(MenuBarItemFormatter.segment(for: .network, snapshot: unsampled, settings: settings) == nil)
+        #expect(MenuBarItemFormatter.segment(for: .cpu, snapshot: unsampled) == nil)
+        #expect(MenuBarItemFormatter.segment(for: .network, snapshot: unsampled) == nil)
         #expect(StatusTitleFormatter.title(for: unsampled, settings: settings) == "SM")
     }
 
@@ -50,7 +51,6 @@ struct EmptyStateTests {
             scheduler: FakeRefreshScheduler()
         )
         #expect(!monitor.snapshot.isSampled)
-        #expect(monitor.statusSegments.isEmpty)
         #expect(monitor.itemGlyphs.isEmpty)
 
         monitor.refresh()
