@@ -61,6 +61,63 @@ For a debug build, run `CONFIG=debug ./compile.sh`.
 
 To quit, open the popover and choose **Quit** (⌘Q).
 
+### Install with Homebrew
+
+The formula builds StatusMonitor on your Mac from a fixed commit of this repository. Because the app is compiled locally, macOS does not quarantine it, and no Apple developer account or notarization is needed. You need macOS 13 or later and the Xcode Command Line Tools (`xcode-select --install`).
+
+Before you install, check what the formula will do:
+
+1. **Read the formula.** It is in [`HomebrewFormula/statusmonitor.rb`](HomebrewFormula/statusmonitor.rb). It runs `./compile.sh` from the pinned source and copies the app into the Homebrew Cellar.
+2. **Check the pinned commit.** The `url` points at commit `13d11ddbefd7ec8713209743eed57bd07a111522`. Open `https://github.com/nisarg96/StatusMonitor/commit/13d11ddbefd7ec8713209743eed57bd07a111522` and confirm it is the code you expect.
+3. **Check the checksum.** This should print `9047cf8e1dada6c82e455e1015b37d9286695c955f61c05c4339d64ee6f6c662`:
+
+   ```sh
+   curl -sSL https://github.com/nisarg96/StatusMonitor/archive/13d11ddbefd7ec8713209743eed57bd07a111522.tar.gz | shasum -a 256
+   ```
+
+4. **Add the tap and read the formula locally.** Adding the tap copies this repository into Homebrew's tap folder, which is how Homebrew reads the formula:
+
+   ```sh
+   brew tap nisarg96/statusmonitor https://github.com/nisarg96/StatusMonitor
+   brew cat nisarg96/statusmonitor/statusmonitor
+   ```
+
+5. **Confirm the tap's commit.** This should match the commit you checked in step 2:
+
+   ```sh
+   git -C "$(brew --repo nisarg96/statusmonitor)" log -1 --format=%H
+   ```
+
+6. **Audit it.** This runs Homebrew's checks on the formula:
+
+   ```sh
+   brew audit --strict nisarg96/statusmonitor/statusmonitor
+   ```
+
+If any check does not match, stop and do not install. Open an issue on this repository.
+
+Then install and start the app:
+
+```sh
+brew install nisarg96/statusmonitor/statusmonitor
+statusmonitor                        # launches into the menu bar
+```
+
+To find it in Spotlight and Launchpad, link it into Applications once:
+
+```sh
+ln -sfn "$(brew --prefix statusmonitor)/StatusMonitor.app" /Applications/StatusMonitor.app
+```
+
+The formula is pinned to one commit, so `brew upgrade` only picks up a new version after the formula is updated in this repository. To update, run `brew update` and then `brew upgrade statusmonitor`.
+
+To remove it:
+
+```sh
+brew uninstall statusmonitor
+brew untap nisarg96/statusmonitor
+```
+
 ## Configuration
 
 Click any menu bar item to open the popover. The main settings:
