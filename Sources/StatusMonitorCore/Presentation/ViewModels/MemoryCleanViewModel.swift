@@ -42,7 +42,7 @@ public final class MemoryCleanViewModel: ObservableObject {
     }
 
     /// The default runner: does the work on a global background queue and delivers the outcome on the main queue.
-    public static let backgroundRunner: Runner = { work, done in
+    public nonisolated static let backgroundRunner: Runner = { work, done in
         DispatchQueue.global(qos: .userInitiated).async {
             let result = work()
             DispatchQueue.main.async { done(result) }

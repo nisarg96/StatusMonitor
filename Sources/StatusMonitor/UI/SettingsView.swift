@@ -38,7 +38,10 @@ struct SettingsView: View {
         case .general:
             SettingsGeneralPane(settings: settings)
         case .memoryClean:
-            MemoryCleanSettingsPane(settings: settings, purge: purge, memoryClean: memoryClean)
+            MemoryCleanSettingsPane(
+                settings: settings, purge: purge, memoryClean: memoryClean,
+                physicalBytes: monitor.physicalMemoryBytes
+            )
         }
     }
 }

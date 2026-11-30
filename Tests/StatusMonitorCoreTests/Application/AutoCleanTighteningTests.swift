@@ -51,32 +51,6 @@ final class TightenPurge: PrivilegedPurgeExecutor {
     }
 }
 
-final class TightenPressure: MemoryPressureRunner {
-    func run() -> Int32 { 0 }
-}
-
-final class TightenLog: RemediationLogWriter {
-    func write(_ entry: RemediationLogEntry) {}
-}
-
-/// Holds background work until the test drains it, so a clean can be in flight while the test acts.
-final class TightenDeferredRunner {
-    private var pending: [() -> Void] = []
-
-    func run(_ work: @escaping () -> Void, _ done: @escaping () -> Void) {
-        pending.append {
-            work()
-            done()
-        }
-    }
-
-    func drain() {
-        let queued = pending
-        pending = []
-        queued.forEach { $0() }
-    }
-}
-
 /// One coordinator, the shared clean use case, and the fakes behind them.
 final class TightenRig {
     let clock: TightenClock
@@ -84,17 +58,17 @@ final class TightenRig {
     let purge: TightenPurge
     let useCase: MemoryCleanUseCase
     let coordinator: AutoCleanCoordinator
-    let deferred: TightenDeferredRunner
+    let deferred: DeferredRunner
 
     init(deferredRunner: Bool = false) {
         let clock = TightenClock()
         let mono = FakeClock()
         let memory = TightenMemory()
         let purge = TightenPurge(memory: memory)
-        let deferred = TightenDeferredRunner()
+        let deferred = DeferredRunner()
         let now: () -> Date = { Date(timeIntervalSince1970: clock.epoch) }
         let useCase = MemoryCleanUseCase(
-            purge: purge, pressure: TightenPressure(), memory: memory, log: TightenLog(),
+            purge: purge, pressure: FakePressureRunner(), memory: memory, log: RecordingLog(),
             now: now, recordClean: { clock.storedLastClean = $0 }
         )
         let runner: AutoCleanCoordinator.Runner = deferredRunner

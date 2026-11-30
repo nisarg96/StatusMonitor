@@ -24,17 +24,20 @@ struct PopoverCPUSection: View {
         PopoverSectionCard(title: "CPU and memory", shown: settings.showCPU, onToggle: onToggle) {
             VStack(alignment: .leading, spacing: 8) {
                 PopoverValueRow(label: "CPU", value: Format.percent(snapshot.cpuPercent))
-                PopoverBar(fraction: snapshot.cpuPercent / 100)
-                if physicalBytes > 0 {
+                PopoverBar(fraction: BarFraction.percent(snapshot.cpuPercent))
+                if let usedBytes = snapshot.memoryUsedBytes,
+                   let ramText = RAMReadoutText.text(usedBytes: usedBytes, physicalBytes: physicalBytes) {
                     PopoverValueRow(
                         label: "RAM",
-                        value: "\(Format.gib(snapshot.memoryUsedBytes)) of \(Format.gib(physicalBytes))",
+                        value: ramText,
                         accent: PopoverPalette.color(for: ramAccent)
                     )
                     PopoverBar(
-                        fraction: Double(snapshot.memoryUsedBytes) / Double(physicalBytes),
+                        fraction: BarFraction.ratio(used: usedBytes, total: physicalBytes),
                         fill: PopoverPalette.color(for: ramAccent)
                     )
+                } else if snapshot.memoryUsedBytes == nil, physicalBytes > 0 {
+                    PopoverValueRow(label: "RAM", value: ReadoutBuilder.emptyValue)
                 }
                 if !history.samples.isEmpty {
                     ChartHoverChart(

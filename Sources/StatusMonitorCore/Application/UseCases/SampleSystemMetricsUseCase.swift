@@ -70,7 +70,7 @@ public final class SampleSystemMetricsUseCase {
 
         var snapshot = SystemSnapshot(
             cpuPercent: cpuPercent,
-            memoryUsedBytes: sources.memory.readUsedBytes() ?? 0,
+            memoryUsedBytes: sources.memory.readUsedBytes(),
             downBps: rates.downBps,
             upBps: rates.upBps,
             downBytesSinceLastSample: Double(rates.downBytes),

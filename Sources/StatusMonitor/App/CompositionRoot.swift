@@ -94,7 +94,8 @@ final class CompositionRoot {
     init(defaults: UserDefaults = .standard, snapshot: Bool = false) {
         let settings = SettingsViewModel(
             repository: UserDefaultsSettingsRepository(defaults: defaults),
-            loginItem: SMAppLoginItemService()
+            loginItem: SMAppLoginItemService(),
+            debouncer: RunLoopDebouncer()
         )
         let sources = LiveMetricSources.make()
         let purgeExecutor = SudoersPurgeExecutor()
@@ -112,7 +113,8 @@ final class CompositionRoot {
             lastCleanAt: { remediationStore.lastCleanAt },
             recordClean: { remediationStore.lastCleanAt = $0 },
             monotonic: SystemMonotonicClock(),
-            invalidateHelperCache: { purgeExecutor.invalidateAvailability() }
+            invalidateHelperCache: { purgeExecutor.invalidateAvailability() },
+            runner: Self.backgroundRunner
         )
         autoClean?.primeAvailability()
 
@@ -121,6 +123,7 @@ final class CompositionRoot {
             settings: settings,
             scheduler: RunLoopRefreshScheduler(),
             autoClean: autoClean,
+            physicalMemoryBytes: ProcessInfo.processInfo.physicalMemory,
             trafficStore: UserDefaultsDailyTrafficStore(defaults: defaults)
         )
         self.settings = settings
@@ -140,6 +143,20 @@ final class CompositionRoot {
     }
 
     /**
+     The production Auto Clean runner. It runs `work` on a utility queue and calls `done` on the main queue.
+
+     - Parameters:
+       - work: The background work.
+       - done: Called on the main queue after `work` has finished.
+     */
+    private static func backgroundRunner(_ work: @escaping () -> Void, _ done: @escaping () -> Void) {
+        DispatchQueue.global(qos: .utility).async {
+            work()
+            DispatchQueue.main.async { done() }
+        }
+    }
+
+    /**
      Runs the capability probe off the main thread and applies its result to the monitor on the main thread.
 
      - Parameters:
@@ -147,7 +164,7 @@ final class CompositionRoot {
        - monitor: The monitor that receives the capabilities.
      */
     private static func startCapabilityProbe(sources: MetricSources, monitor: MonitorViewModel) {
-        let probe = CapabilityProbe(sources: sources)
+        nonisolated(unsafe) let probe = CapabilityProbe(sources: sources)
         DispatchQueue.global(qos: .utility).async {
             let capabilities = probe.run()
             DispatchQueue.main.async {

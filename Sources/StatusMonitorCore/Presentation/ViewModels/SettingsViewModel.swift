@@ -4,7 +4,7 @@ import Foundation
 /**
  Presentation state for the settings UI.
 
- Every change is persisted immediately.
+ Every change is persisted immediately, except the interface text, which is saved after a short quiet period.
  */
 @MainActor
 public final class SettingsViewModel: ObservableObject {
@@ -13,7 +13,11 @@ public final class SettingsViewModel: ObservableObject {
 
     /// Raw text of the interface field. Kept separate so typing is not reformatted under the cursor.
     @Published public var interfaceText: String {
-        didSet { update { $0.allowedInterfaces = InterfaceAllowListParser.parse(interfaceText) } }
+        didSet {
+            update(saveAfterQuietPeriod: true) {
+                $0.allowedInterfaces = InterfaceAllowListParser.parse(interfaceText)
+            }
+        }
     }
 
     /// Whether the app opens at login, as reported by the system. False when there is no login item service.
@@ -23,6 +27,9 @@ public final class SettingsViewModel: ObservableObject {
 
     private let repository: SettingsRepository
     private let loginItem: LoginItemService?
+    private let debouncer: DebounceScheduling?
+    private let saveDelay: TimeInterval
+    private var hasUnsavedChange = false
 
     /**
      Creates the view model from the saved settings.
@@ -30,10 +37,19 @@ public final class SettingsViewModel: ObservableObject {
      - Parameters:
        - repository: Loads and saves the settings.
        - loginItem: Registers the app to open at login. Nil when the feature is not wired up.
+       - debouncer: Delays the save of the interface text until typing pauses. Nil saves on every edit.
+       - saveDelay: Seconds of quiet before a delayed save. Defaults to 0.5.
      */
-    public init(repository: SettingsRepository, loginItem: LoginItemService? = nil) {
+    public init(
+        repository: SettingsRepository,
+        loginItem: LoginItemService? = nil,
+        debouncer: DebounceScheduling? = nil,
+        saveDelay: TimeInterval = 0.5
+    ) {
         self.repository = repository
         self.loginItem = loginItem
+        self.debouncer = debouncer
+        self.saveDelay = saveDelay
         let loaded = repository.load()
         settings = loaded
         interfaceText = loaded.allowedInterfaces.sorted().joined(separator: ", ")
@@ -195,16 +211,14 @@ public final class SettingsViewModel: ObservableObject {
             case .cpu: settings.showCPU = shown
             case .network: settings.showNetwork = shown
             case .ram: break
-            default:
-                if shown, let kind = CollectorKind(rawValue: item.rawValue) {
+            case .gpu, .memoryPressure, .disk, .battery, .thermal:
+                if shown, let kind = item.collectorKind {
                     settings.collectorOverrides[kind] = true
                 }
-                if let legacy = MenuBarItem(rawValue: item.rawValue) {
-                    if shown {
-                        settings.hiddenMenuBarItems.remove(legacy)
-                    } else {
-                        settings.hiddenMenuBarItems.insert(legacy)
-                    }
+                if shown {
+                    settings.hiddenMenuBarItems.remove(item)
+                } else {
+                    settings.hiddenMenuBarItems.insert(item)
                 }
             }
         }
@@ -219,10 +233,11 @@ public final class SettingsViewModel: ObservableObject {
      The popover is not affected.
 
      - Parameters:
-       - item: The legacy menu bar item.
+       - item: The menu bar item. CPU and network have their own switches and are ignored here.
        - shown: True to show the item in the menu bar.
      */
-    public func setMenuBarItem(_ item: MenuBarItem, shown: Bool) {
+    public func setMenuBarItem(_ item: MetricItemID, shown: Bool) {
+        guard !item.hasOwnSwitch else { return }
         update { settings in
             if shown {
                 settings.hiddenMenuBarItems.remove(item)
@@ -265,11 +280,27 @@ public final class SettingsViewModel: ObservableObject {
 
      Does nothing when the change leaves the settings unchanged.
      */
-    private func update(_ change: (inout MetricSettings) -> Void) {
+    private func update(saveAfterQuietPeriod: Bool = false, _ change: (inout MetricSettings) -> Void) {
         var next = settings
         change(&next)
         guard next != settings else { return }
         settings = next
-        repository.save(next)
+        guard saveAfterQuietPeriod, let debouncer else {
+            hasUnsavedChange = false
+            repository.save(next)
+            return
+        }
+        hasUnsavedChange = true
+        debouncer.schedule(after: saveDelay) { [weak self] in
+            MainActor.assumeIsolated { self?.savePendingChange() }
+        }
+    }
+
+    /// Saves a delayed change now, for example when the Settings window closes. Does nothing when nothing is pending.
+    public func savePendingChange() {
+        debouncer?.cancel()
+        guard hasUnsavedChange else { return }
+        hasUnsavedChange = false
+        repository.save(settings)
     }
 }

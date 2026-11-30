@@ -58,6 +58,7 @@ public final class FileRemediationLog: RemediationLogWriter {
                 try handle.write(contentsOf: Data(line.utf8))
             } else {
                 try Data(line.utf8).write(to: url, options: .atomic)
+                try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
             }
         } catch {
         }

@@ -17,13 +17,13 @@ public enum ReadoutBuilder {
      - Parameters:
        - snapshot: The latest system snapshot.
        - settings: The user's settings, which decide which sections and battery rows are shown.
-       - physicalMemoryBytes: Physical RAM, in bytes, used to colour the used RAM row. Defaults to this Mac's RAM.
+       - physicalMemoryBytes: Physical RAM, in bytes, used to colour the used RAM row.
      - Returns: The rows, in display order.
      */
     public static func rows(
         for snapshot: SystemSnapshot,
         settings: MetricSettings,
-        physicalMemoryBytes: UInt64 = ProcessInfo.processInfo.physicalMemory
+        physicalMemoryBytes: UInt64
     ) -> [ReadoutRow] {
         var rows: [ReadoutRow] = []
         let sampled = snapshot.isSampled
@@ -34,7 +34,7 @@ public enum ReadoutBuilder {
                 value: sampled ? Format.percent(snapshot.cpuPercent) : emptyValue))
             rows.append(ReadoutRow(
                 id: "ram", symbol: MetricSymbol.memory, label: "Used RAM",
-                value: sampled ? Format.gib(snapshot.memoryUsedBytes) : emptyValue,
+                value: sampled ? Format.gibOrEmpty(snapshot.memoryUsedBytes) : emptyValue,
                 accent: ramAccent(snapshot, settings: settings, physicalMemoryBytes: physicalMemoryBytes)
             ))
         }
@@ -132,16 +132,17 @@ public enum ReadoutBuilder {
      - Parameters:
        - snapshot: The latest system snapshot.
        - settings: The user's settings, which hold the RAM threshold.
-       - physicalMemoryBytes: Physical RAM, in bytes. Defaults to this Mac's RAM.
+       - physicalMemoryBytes: Physical RAM, in bytes.
      - Returns: The accent for used RAM, or nil when it cannot be computed.
      */
     static func ramAccent(
         _ snapshot: SystemSnapshot,
         settings: MetricSettings,
-        physicalMemoryBytes: UInt64 = ProcessInfo.processInfo.physicalMemory
+        physicalMemoryBytes: UInt64
     ) -> ReadoutAccent? {
-        guard snapshot.isSampled, let percent = RAMAlertLevel.usedPercent(
-            usedBytes: snapshot.memoryUsedBytes,
+        guard snapshot.isSampled, let usedBytes = snapshot.memoryUsedBytes,
+              let percent = RAMAlertLevel.usedPercent(
+            usedBytes: usedBytes,
             physicalBytes: physicalMemoryBytes
         ) else { return nil }
         return RAMAlertLevel.level(usedPercent: percent, thresholdPercent: settings.autoCleanThresholdPercent)
@@ -155,52 +156,43 @@ public enum ReadoutBuilder {
      - Returns: The detail that controls the row, or nil when no toggle controls it.
      */
     static func batteryDetail(forRowID id: String) -> BatteryDetail? {
-        switch id {
-        case "batt": return .charge
-        case "health": return .health
-        case "cycles": return .cycles
-        case "power": return .powerState
-        case "lpm": return .lowPowerMode
-        case "flow": return .powerFlow
-        case "time": return .timeRemaining
-        default: return nil
-        }
+        ReadoutRowID(rawValue: id)?.batteryDetail
     }
 
     private static func batteryRows(_ battery: BatteryReading) -> [ReadoutRow] {
         var rows: [ReadoutRow] = []
         if let percent = battery.currentPercent {
             rows.append(ReadoutRow(
-                id: "batt", collector: .battery,
+                id: ReadoutRowID.charge.rawValue, collector: .battery,
                 symbol: MetricSymbol.battery(percent: percent, charging: battery.isCharging),
                 label: "Charge", value: "\(percent)%"
             ))
         }
         if let health = battery.healthPercent {
             rows.append(ReadoutRow(
-                id: "health", collector: .battery, symbol: "heart.fill",
+                id: ReadoutRowID.health.rawValue, collector: .battery, symbol: "heart.fill",
                 label: "Health", value: Format.roundedInt(health).map { "\($0)%" } ?? emptyValue
             ))
         }
         if let cycles = battery.cycleCount {
             rows.append(ReadoutRow(
-                id: "cycles", collector: .battery, symbol: "arrow.triangle.2.circlepath",
+                id: ReadoutRowID.cycles.rawValue, collector: .battery, symbol: "arrow.triangle.2.circlepath",
                 label: "Cycles", value: "\(cycles)"
             ))
         }
         rows.append(ReadoutRow(
-            id: "power", collector: .battery,
+            id: ReadoutRowID.power.rawValue, collector: .battery,
             symbol: battery.isCharging ? "bolt.fill" : (battery.isOnACPower ? "powerplug.fill" : "battery.0percent"),
             label: "Power",
             value: battery.isCharging ? "Charging" : (battery.isOnACPower ? "AC power" : "On battery")
         ))
         rows.append(ReadoutRow(
-            id: "lpm", collector: .battery, symbol: "leaf.fill",
+            id: ReadoutRowID.lowPowerMode.rawValue, collector: .battery, symbol: "leaf.fill",
             label: "Low Power Mode", value: battery.isLowPowerMode ? "On" : "Off"
         ))
         if let watts = battery.powerWatts {
             rows.append(ReadoutRow(
-                id: "flow", collector: .battery,
+                id: ReadoutRowID.flow.rawValue, collector: .battery,
                 symbol: watts >= 0 ? "arrow.up.circle" : "arrow.down.circle",
                 label: watts >= 0 ? "Charging" : "Discharging",
                 value: Format.watts(watts)
@@ -208,7 +200,7 @@ public enum ReadoutBuilder {
         }
         if let minutes = battery.minutesRemaining {
             rows.append(ReadoutRow(
-                id: "time", collector: .battery, symbol: "clock",
+                id: ReadoutRowID.time.rawValue, collector: .battery, symbol: "clock",
                 label: battery.isCharging ? "Time to full" : "Time left",
                 value: Format.duration(minutes: minutes)
             ))

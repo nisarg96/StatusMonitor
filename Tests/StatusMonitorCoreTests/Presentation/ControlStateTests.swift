@@ -104,7 +104,7 @@ struct ControlStateTests {
     @Test("every legacy menu bar item switch changes its state and publishes")
     func legacyMenuBarItemSwitches() {
         let viewModel = makeViewModel()
-        for item in MenuBarItem.allCases {
+        for item in MetricItemID.allCases where !item.hasOwnSwitch {
             expectBoolean("setMenuBarItem(\(item))", on: viewModel,
                           read: { viewModel.settings.isMenuBarItemShown(item) },
                           write: { viewModel.setMenuBarItem(item, shown: $0) })

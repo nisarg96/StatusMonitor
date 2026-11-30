@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 
 /**
@@ -39,7 +38,9 @@ public final class SudoersPurgeExecutor: PrivilegedPurgeExecutor {
     /// Creates an executor that runs `sudo` as a child process.
     public init() {
         self.runner = { arguments, timeout in
-            SudoersPurgeExecutor.run(executable: SudoersPurgeExecutor.sudoPath, arguments: arguments, timeout: timeout)
+            BoundedProcessRunner.run(
+                executable: SudoersPurgeExecutor.sudoPath, arguments: arguments, timeout: timeout
+            ).status
         }
     }
 
@@ -99,45 +100,5 @@ public final class SudoersPurgeExecutor: PrivilegedPurgeExecutor {
      */
     public func purge() -> Int32 {
         runner(["-n", Self.purgePath], Self.purgeTimeout)
-    }
-
-    /**
-     Runs an executable and returns its exit code.
-
-     A child that ignores SIGTERM is sent SIGKILL. The termination handler is set before launch,
-     so an exit that happens at once is not missed.
-
-     - Parameters:
-       - executable: Absolute path of the executable.
-       - arguments: Command-line arguments.
-       - timeout: Seconds to wait before the child is stopped.
-     - Returns: The exit status, or -1 if the process cannot be launched or has not exited by the deadline.
-     */
-    static func run(executable: String, arguments: [String], timeout: TimeInterval) -> Int32 {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        let exited = DispatchSemaphore(value: 0)
-        process.terminationHandler = { _ in exited.signal() }
-        do {
-            try process.run()
-        } catch {
-            return -1
-        }
-        if exited.wait(timeout: .now() + timeout) == .timedOut {
-            process.terminate()
-            /**
-             SIGKILL goes only to the `sudo` process. A `purge` child that `sudo` started as root is not
-             signalled, because this process cannot signal root, and it may outlive the deadline.
-             */
-            if exited.wait(timeout: .now() + 2) == .timedOut {
-                kill(process.processIdentifier, SIGKILL)
-                _ = exited.wait(timeout: .now() + 2)
-            }
-            return -1
-        }
-        return process.terminationStatus
     }
 }

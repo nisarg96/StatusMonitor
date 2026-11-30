@@ -1,67 +1,5 @@
 import Foundation
 
-/// How the CPU item is rendered in the status bar.
-public enum CPUDisplayMode: String, CaseIterable, Equatable, Sendable {
-    /// Busy CPU percentage, e.g. "CPU 12%".
-    case percent
-    /**
-     Used RAM in GiB (1024^3 bytes), shown with the label "GB", e.g. "RAM 3.2 GB".
-
-     "GB" means used memory (app + wired + compressed), not CPU load. The bar label is "RAM" so the number is not
-     mistaken for CPU.
-     */
-    case memoryGB
-}
-
-/// Which colour theme the popover and Settings window use. System follows the Mac's appearance.
-public enum AppearanceMode: String, CaseIterable, Codable, Sendable {
-    /// Follows the Mac's appearance.
-    case system
-    /// Always uses the light theme.
-    case light
-    /// Always uses the dark theme.
-    case dark
-}
-
-/// The individual battery readings the user can hide. Each one is shown by default.
-public enum BatteryDetail: String, CaseIterable, Codable, Sendable {
-    /// The charge row in the popover.
-    case charge
-    /// Charging or discharging power in watts.
-    case powerFlow
-    /// The battery percentage in the menu bar. Separate from the popover row, so each can be hidden on its own.
-    case menuBarCharge
-    /// The battery health percentage.
-    case health
-    /// The battery cycle count.
-    case cycles
-    /// Whether the battery is charging, and whether the Mac is on AC power.
-    case powerState
-    /// The System Low Power Mode status.
-    case lowPowerMode
-    /// The estimated time to empty or to full.
-    case timeRemaining
-}
-
-/// Items that can appear in the menu bar. CPU and network keep their own on/off switches (`showCPU`, `showNetwork`).
-public enum MenuBarItem: String, CaseIterable, Codable, Sendable {
-    /// The RAM item.
-    case ram
-    /// The GPU item.
-    case gpu
-    /// The memory pressure item.
-    case memoryPressure
-    /// The disk item.
-    case disk
-    /// The battery item.
-    case battery
-    /// The thermal item.
-    case thermal
-
-    /// The bar is crowded, so these start hidden. Everything else starts visible.
-    public static let defaultHidden: Set<MenuBarItem> = [.memoryPressure, .disk, .battery, .thermal]
-}
-
 /// User configuration. Pure value type; persistence is an infrastructure concern.
 public struct MetricSettings: Equatable, Sendable {
     /// Whether the CPU item is shown in the menu bar.
@@ -83,7 +21,7 @@ public struct MetricSettings: Equatable, Sendable {
     /// Battery readings the user has hidden. Empty by default, so every battery detail is shown.
     public var hiddenBatteryDetails: Set<BatteryDetail>
     /// Items hidden from the menu bar. They stay available in the popover.
-    public var hiddenMenuBarItems: Set<MenuBarItem>
+    public var hiddenMenuBarItems: Set<MetricItemID>
     /// User-chosen priority per status bar item. A missing entry uses `MenuBarPriorities.defaultPriority`.
     public var menuBarPriorities: [MetricItemID: MenuBarPriority]
     /// Off by default. When on, Standard Clean runs automatically once used RAM reaches the threshold.
@@ -117,7 +55,7 @@ public struct MetricSettings: Equatable, Sendable {
        - allowedInterfaces: Interface names to count. Empty counts all active interfaces.
        - collectorOverrides: Explicit on or off choices for optional collectors. Empty by default.
        - hiddenBatteryDetails: Battery readings to hide. Empty by default.
-       - hiddenMenuBarItems: Items hidden from the menu bar. Defaults to `MenuBarItem.defaultHidden`.
+       - hiddenMenuBarItems: Items hidden from the menu bar. Defaults to `MetricItemID.defaultHidden`.
        - menuBarPriorities: The priority for each status bar item. Empty means the defaults.
        - autoCleanEnabled: Whether Auto Clean is on. Defaults to false.
        - autoCleanThresholdPercent: The used-RAM percentage that triggers Auto Clean. Defaults to 85.
@@ -135,7 +73,7 @@ public struct MetricSettings: Equatable, Sendable {
         allowedInterfaces: Set<String> = [],
         collectorOverrides: [CollectorKind: Bool] = [:],
         hiddenBatteryDetails: Set<BatteryDetail> = [],
-        hiddenMenuBarItems: Set<MenuBarItem> = MenuBarItem.defaultHidden,
+        hiddenMenuBarItems: Set<MetricItemID> = MetricItemID.defaultHidden,
         menuBarPriorities: [MetricItemID: MenuBarPriority] = [:],
         autoCleanEnabled: Bool = false,
         autoCleanThresholdPercent: Int = AutoCleanThreshold.defaultPercent,
@@ -177,7 +115,7 @@ public struct MetricSettings: Equatable, Sendable {
      - Parameter item: The menu bar item to check.
      - Returns: True unless the user has hidden it.
      */
-    public func isMenuBarItemShown(_ item: MenuBarItem) -> Bool {
+    public func isMenuBarItemShown(_ item: MetricItemID) -> Bool {
         !hiddenMenuBarItems.contains(item)
     }
 

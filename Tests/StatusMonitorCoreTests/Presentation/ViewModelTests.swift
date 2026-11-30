@@ -64,7 +64,8 @@ struct MonitorViewModelTests {
             monitor = MonitorViewModel(
                 useCase: SampleSystemMetricsUseCase(sources: fakes.sources),
                 settings: settings,
-                scheduler: scheduler
+                scheduler: scheduler,
+                physicalMemoryBytes: 8 * 1_024 * 1_024 * 1_024
             )
         }
 

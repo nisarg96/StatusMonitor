@@ -12,6 +12,8 @@ struct MemoryCleanSettingsPane: View {
     @ObservedObject var purge: PurgePermissionViewModel
     /// Nil until the clean use case is wired in. Then the cards show no Clean now button and no list.
     let memoryClean: MemoryCleanViewModel?
+    /// The Mac's physical RAM in bytes, from the monitor.
+    let physicalBytes: UInt64
 
     var body: some View {
         ScrollView {
@@ -49,7 +51,7 @@ struct MemoryCleanSettingsPane: View {
             ))
             Text(MemoryCleanSummary.sentence(
                 thresholdPercent: settings.settings.autoCleanThresholdPercent,
-                physicalBytes: ProcessInfo.processInfo.physicalMemory
+                physicalBytes: physicalBytes
             ))
             .font(.system(size: 13))
             thresholdSlider

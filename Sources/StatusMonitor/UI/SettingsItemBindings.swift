@@ -2,6 +2,7 @@ import StatusMonitorCore
 import SwiftUI
 
 /// Two-way bindings from the Settings controls to the settings view model. Views hold no state of their own.
+@MainActor
 struct SettingsItemBindings {
     /// The settings view model that the bindings write to.
     let settings: SettingsViewModel

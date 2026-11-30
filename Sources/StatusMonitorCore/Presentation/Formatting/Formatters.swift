@@ -27,6 +27,17 @@ public enum Format {
     }
 
     /**
+     Formats an optional byte count as memory in GB.
+
+     - Parameters:
+       - bytes: The byte count, or nil when the read failed.
+     - Returns: For example "3.2 GB", or the empty value "--" for nil.
+     */
+    public static func gibOrEmpty(_ bytes: UInt64?) -> String {
+        bytes.map(gib) ?? ReadoutBuilder.emptyValue
+    }
+
+    /**
      Formats a byte rate for display, such as "1.2 MB/s".
 
      Uses 1024 steps, consistent with `gib`. Values under 1 KB/s show as bytes.
@@ -198,38 +209,18 @@ public enum StatusTitleFormatter {
         if settings.showCPU {
             segments.append(contentsOf: cpuSegments(snapshot, settings: settings))
         }
-        if let gpu = snapshot.gpu, settings.isMenuBarItemShown(.gpu) {
-            segments.append(TitleSegment(
-                symbol: MetricSymbol.gpu, plainLabel: "GPU",
-                value: Format.percent(gpu.utilizationPercent)))
-        }
-        if let level = snapshot.memoryPressure, settings.isMenuBarItemShown(.memoryPressure) {
-            segments.append(TitleSegment(symbol: MetricSymbol.memoryPressure, plainLabel: "Mem", value: level.label))
-        }
-        if settings.showNetwork {
-            segments.append(TitleSegment(
-                symbol: MetricSymbol.network, plainLabel: "",
-                value: "↓ \(Format.rate(snapshot.downBps)) ↑ \(Format.rate(snapshot.upBps))"
-            ))
-        }
-        if let disk = snapshot.disk, settings.isMenuBarItemShown(.disk) {
-            segments.append(TitleSegment(
-                symbol: MetricSymbol.disk, plainLabel: "Disk",
-                value: "↓ \(Format.rate(disk.readBps)) ↑ \(Format.rate(disk.writeBps))"
-            ))
-        }
-        if settings.isMenuBarItemShown(.battery), settings.isBatteryDetailShown(.menuBarCharge),
-           let battery = snapshot.battery, let percent = battery.currentPercent {
-            segments.append(TitleSegment(
-                symbol: MetricSymbol.battery(percent: percent, charging: battery.isCharging),
-                plainLabel: battery.isCharging ? "⚡" : "🔋",
-                value: "\(percent)%"
-            ))
-        }
-        if let temperature = snapshot.thermal?.cpuTemperatureC, settings.isMenuBarItemShown(.thermal) {
-            segments.append(TitleSegment(
-                symbol: MetricSymbol.thermal, plainLabel: "",
-                value: Format.celsius(temperature)))
+        let gates: [(MetricItemID, Bool)] = [
+            (.gpu, settings.isMenuBarItemShown(.gpu)),
+            (.memoryPressure, settings.isMenuBarItemShown(.memoryPressure)),
+            (.network, settings.showNetwork),
+            (.disk, settings.isMenuBarItemShown(.disk)),
+            (.battery, settings.isMenuBarItemShown(.battery) && settings.isBatteryDetailShown(.menuBarCharge)),
+            (.thermal, settings.isMenuBarItemShown(.thermal))
+        ]
+        for (item, shown) in gates where shown {
+            if let segment = MenuBarItemFormatter.segment(for: item, snapshot: snapshot) {
+                segments.append(segment)
+            }
         }
 
         return segments
@@ -238,22 +229,13 @@ public enum StatusTitleFormatter {
     /// Returns the CPU slot's segments. In `.memoryGB` mode the slot shows RAM, so no separate RAM item is added.
     private static func cpuSegments(_ snapshot: SystemSnapshot, settings: MetricSettings) -> [TitleSegment] {
         var segments: [TitleSegment] = []
-        switch settings.cpuMode {
-        case .percent:
-            segments.append(TitleSegment(
-                symbol: MetricSymbol.cpu, plainLabel: "CPU",
-                value: Format.percent(snapshot.cpuPercent)))
-        case .memoryGB:
-            if settings.isMenuBarItemShown(.ram) {
-                segments.append(TitleSegment(
-                    symbol: MetricSymbol.memory, plainLabel: "RAM",
-                    value: Format.gib(snapshot.memoryUsedBytes)))
-            }
+        if settings.cpuMode == .percent,
+           let cpu = MenuBarItemFormatter.segment(for: .cpu, snapshot: snapshot) {
+            segments.append(cpu)
         }
-        if settings.cpuMode == .percent, settings.isMenuBarItemShown(.ram) {
-            segments.append(TitleSegment(
-                symbol: MetricSymbol.memory, plainLabel: "RAM",
-                value: Format.gib(snapshot.memoryUsedBytes)))
+        if settings.isMenuBarItemShown(.ram),
+           let ram = MenuBarItemFormatter.segment(for: .ram, snapshot: snapshot) {
+            segments.append(ram)
         }
         return segments
     }
@@ -298,7 +280,7 @@ public enum MenuBarItemFormatter {
         case .ram:
             return TitleSegment(
                 symbol: MetricSymbol.memory, plainLabel: "RAM",
-                value: Format.gib(snapshot.memoryUsedBytes))
+                value: Format.gibOrEmpty(snapshot.memoryUsedBytes))
         case .gpu:
             return snapshot.gpu.map { gpu in
                 TitleSegment(

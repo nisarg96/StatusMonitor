@@ -78,7 +78,7 @@ public final class MonitorViewModel: ObservableObject {
         settings: SettingsViewModel,
         scheduler: RefreshScheduling,
         autoClean: AutoCleanCoordinator? = nil,
-        physicalMemoryBytes: UInt64 = ProcessInfo.processInfo.physicalMemory,
+        physicalMemoryBytes: UInt64,
         trafficStore: DailyTrafficStore? = nil,
         now: @escaping () -> Date = Date.init
     ) {
@@ -165,8 +165,8 @@ public final class MonitorViewModel: ObservableObject {
      Used RAM is computed as a percentage of physical RAM.
      */
     private func checkAutoClean() {
-        guard let autoClean, let usedPercent = RAMAlertLevel.usedPercent(
-            usedBytes: snapshot.memoryUsedBytes, physicalBytes: physicalMemoryBytes
+        guard let autoClean, let usedBytes = snapshot.memoryUsedBytes, let usedPercent = RAMAlertLevel.usedPercent(
+            usedBytes: usedBytes, physicalBytes: physicalMemoryBytes
         ) else { return }
         autoClean.tick(usedPercent: usedPercent, settings: currentSettings)
     }
@@ -284,8 +284,9 @@ public final class MonitorViewModel: ObservableObject {
             timedHistories[series, default: TimedSampleHistory()].append(value, at: tick)
         }
         record(.cpu, snapshot.cpuPercent)
-        record(.ram, RAMAlertLevel.usedPercent(
-            usedBytes: snapshot.memoryUsedBytes, physicalBytes: physicalMemoryBytes))
+        record(.ram, snapshot.memoryUsedBytes.flatMap {
+            RAMAlertLevel.usedPercent(usedBytes: $0, physicalBytes: physicalMemoryBytes)
+        })
         record(.gpu, snapshot.gpu?.utilizationPercent)
         record(.networkDown, snapshot.downBps)
         record(.networkUp, snapshot.upBps)

@@ -15,7 +15,8 @@ struct MenuBarLayoutTests {
         let monitor = MonitorViewModel(
             useCase: SampleSystemMetricsUseCase(sources: fakes.sources),
             settings: settings,
-            scheduler: FakeRefreshScheduler()
+            scheduler: FakeRefreshScheduler(),
+            physicalMemoryBytes: 8 * 1_024 * 1_024 * 1_024
         )
         monitor.applyCapabilities(MetricCapabilities(available: Set(CollectorKind.allCases)))
         monitor.refresh()
@@ -33,7 +34,8 @@ struct MenuBarLayoutTests {
         let monitor = MonitorViewModel(
             useCase: SampleSystemMetricsUseCase(sources: fakes.sources),
             settings: settings,
-            scheduler: FakeRefreshScheduler()
+            scheduler: FakeRefreshScheduler(),
+            physicalMemoryBytes: 8 * 1_024 * 1_024 * 1_024
         )
         monitor.applyCapabilities(MetricCapabilities(available: Set(CollectorKind.allCases)))
         monitor.refresh()

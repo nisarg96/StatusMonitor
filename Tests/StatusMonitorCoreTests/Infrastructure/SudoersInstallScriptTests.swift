@@ -2,37 +2,6 @@ import Foundation
 import Testing
 @testable import StatusMonitorCore
 
-/// Records each privileged command instead of showing the administrator prompt.
-final class RecordingPrivilegedRunner {
-    private(set) var commands: [String] = []
-
-    func run(_ command: String) throws {
-        commands.append(command)
-    }
-}
-
-/// Stands in for `sudo -n -l`. The exit status changes only when a test says so.
-final class ScriptedSudoRunner {
-    var status: Int32
-    /// Runs inside each call, before the status is returned. Lets a test act mid-check.
-    var onRun: (() -> Void)?
-    private(set) var calls = 0
-    private(set) var lastArguments: [String] = []
-    private(set) var lastTimeout: TimeInterval = 0
-
-    init(status: Int32) {
-        self.status = status
-    }
-
-    func run(_ arguments: [String], _ timeout: TimeInterval) -> Int32 {
-        calls += 1
-        lastArguments = arguments
-        lastTimeout = timeout
-        onRun?()
-        return status
-    }
-}
-
 @Suite("SudoersInstaller")
 struct SudoersInstallerTests {
     private static func script(forUser user: String = "nisarg") -> String {
@@ -161,7 +130,9 @@ struct SudoersInstallerTests {
 
     @Test("an osascript -128 result maps to cancelled")
     func cancelMapping() {
-        let runner: SudoersInstaller.ProcessRunner = { _, _ in (1, "execution error: User canceled. (-128)\n") }
+        let runner: SudoersInstaller.ProcessRunner = { _, _ in
+            BoundedProcessRunnerResult(status: 1, output: "execution error: User canceled. (-128)\n")
+        }
         #expect(throws: PurgePermissionError.cancelled) {
             try SudoersInstaller.runAsAdministrator("true", runProcess: runner)
         }
@@ -169,15 +140,29 @@ struct SudoersInstallerTests {
 
     @Test("a failure that merely contains the digits 128 is a command failure, not a cancel")
     func otherFailureMapping() {
-        let runner: SudoersInstaller.ProcessRunner = { _, _ in (1, "error 1280 in step\n") }
+        let runner: SudoersInstaller.ProcessRunner = { _, _ in
+            BoundedProcessRunnerResult(status: 1, output: "error 1280 in step\n")
+        }
         #expect(throws: PurgePermissionError.commandFailed("error 1280 in step")) {
+            try SudoersInstaller.runAsAdministrator("true", runProcess: runner)
+        }
+    }
+
+    @Test("a timed-out prompt maps to timedOut, not cancelled")
+    func timeoutMapping() {
+        let runner: SudoersInstaller.ProcessRunner = { _, _ in
+            BoundedProcessRunnerResult(status: -1, output: "", timedOut: true)
+        }
+        #expect(throws: PurgePermissionError.timedOut) {
             try SudoersInstaller.runAsAdministrator("true", runProcess: runner)
         }
     }
 
     @Test("a zero exit status succeeds")
     func successMapping() throws {
-        try SudoersInstaller.runAsAdministrator("true", runProcess: { _, _ in (0, "") })
+        try SudoersInstaller.runAsAdministrator("true", runProcess: { _, _ in
+            BoundedProcessRunnerResult(status: 0, output: "")
+        })
     }
 
     @Test("backslashes and double quotes in the command are escaped for the AppleScript string")
@@ -185,7 +170,7 @@ struct SudoersInstallerTests {
         var captured: (path: String, arguments: [String])?
         try SudoersInstaller.runAsAdministrator("echo \"a\\b\"") { path, arguments in
             captured = (path, arguments)
-            return (0, "")
+            return BoundedProcessRunnerResult(status: 0, output: "")
         }
         #expect(captured?.path == "/usr/bin/osascript")
         #expect(captured?.arguments == ["-e", "do shell script \"echo \\\"a\\\\b\\\"\" with administrator privileges"])

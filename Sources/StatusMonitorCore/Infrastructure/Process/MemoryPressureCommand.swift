@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 
 /**
@@ -42,26 +41,6 @@ public final class MemoryPressureCommand: MemoryPressureRunner {
      - Returns: The exit code, or -1 if the command could not be launched or was killed at the deadline.
      */
     public func run() -> Int32 {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executablePath)
-        process.arguments = arguments
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        let exited = DispatchSemaphore(value: 0)
-        process.terminationHandler = { _ in exited.signal() }
-        do {
-            try process.run()
-        } catch {
-            return -1
-        }
-        if exited.wait(timeout: .now() + timeout) == .timedOut {
-            process.terminate()
-            if exited.wait(timeout: .now() + 2) == .timedOut {
-                kill(process.processIdentifier, SIGKILL)
-                _ = exited.wait(timeout: .now() + 2)
-            }
-            return -1
-        }
-        return process.terminationStatus
+        BoundedProcessRunner.run(executable: executablePath, arguments: arguments, timeout: timeout).status
     }
 }

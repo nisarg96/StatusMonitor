@@ -29,7 +29,7 @@ public final class SudoersInstaller: PurgePermissionService {
      */
     public init(executor: SudoersPurgeExecutor) {
         self.executor = executor
-        self.runPrivileged = { try SudoersInstaller.runAsAdministrator($0, runProcess: SudoersInstaller.runProcess) }
+        self.runPrivileged = { try SudoersInstaller.runAsAdministrator($0, runProcess: SudoersInstaller.boundedRunner) }
     }
 
     /**
@@ -62,7 +62,8 @@ public final class SudoersInstaller: PurgePermissionService {
      - Parameters:
        - user: Login name to grant purge rights to. Must pass `isStrictUserName`.
      - Throws: `PurgePermissionError.unsafeUserName` for a name that fails the strict check,
-       `PurgePermissionError.cancelled` when the prompt is dismissed, and
+       `PurgePermissionError.cancelled` when the prompt is dismissed,
+       `PurgePermissionError.timedOut` when the prompt is left unanswered, and
        `PurgePermissionError.commandFailed` when the privileged script fails, including when visudo rejects the rule.
      */
     public func install(forUser user: String) throws {
@@ -132,14 +133,24 @@ public final class SudoersInstaller: PurgePermissionService {
     }
 
     /**
-     Runs one child process and reports its exit status and combined output.
+     Runs one child process and reports its exit status, combined output, and whether it timed out.
 
      - Parameters:
        - path: Absolute path of the executable.
        - arguments: Command-line arguments.
-     - Returns: The exit status (-1 if the process could not be launched) and the decoded output.
+     - Returns: The bounded run result. The exit status is -1 if the process could not be launched or timed out.
      */
-    typealias ProcessRunner = (_ path: String, _ arguments: [String]) -> (status: Int32, output: String)
+    typealias ProcessRunner = (_ path: String, _ arguments: [String]) -> BoundedProcessRunnerResult
+
+    /// Seconds allowed for the administrator prompt. Long, because the user is typing a password.
+    static let administratorTimeout: TimeInterval = 300
+
+    /// Runs a tool with `administratorTimeout` and captures its combined output.
+    static let boundedRunner: ProcessRunner = { path, arguments in
+        BoundedProcessRunner.run(
+            executable: path, arguments: arguments, timeout: administratorTimeout, captureOutput: true
+        )
+    }
 
     /// The exact text `osascript` prints when the user dismisses the administrator prompt.
     static let cancelMarker = "(-128)"
@@ -152,7 +163,8 @@ public final class SudoersInstaller: PurgePermissionService {
      - Parameters:
        - shellCommand: The shell command to run as root.
        - runProcess: Runs `osascript`. Tests inject a fake, so no prompt is shown.
-     - Throws: `PurgePermissionError.cancelled` when the user dismisses the prompt (AppleScript error -128), and
+     - Throws: `PurgePermissionError.cancelled` when the user dismisses the prompt (AppleScript error -128),
+       `PurgePermissionError.timedOut` when the prompt is not answered before the deadline, and
        `PurgePermissionError.commandFailed` for any other non-zero exit.
      */
     static func runAsAdministrator(_ shellCommand: String, runProcess: ProcessRunner) throws {
@@ -161,35 +173,9 @@ public final class SudoersInstaller: PurgePermissionService {
             .replacingOccurrences(of: "\"", with: "\\\"")
         let script = "do shell script \"\(escaped)\" with administrator privileges"
         let result = runProcess("/usr/bin/osascript", ["-e", script])
+        if result.timedOut { throw PurgePermissionError.timedOut }
         if result.status == 0 { return }
         if result.output.contains(cancelMarker) { throw PurgePermissionError.cancelled }
         throw PurgePermissionError.commandFailed(result.output.trimmingCharacters(in: .whitespacesAndNewlines))
-    }
-
-    /**
-     Runs a tool and captures its combined stdout and stderr.
-
-     The output is read before the process is waited on, so a full pipe cannot block the child.
-
-     - Parameters:
-       - path: Absolute path of the executable.
-       - arguments: Command-line arguments.
-     - Returns: The exit status (-1 if the process could not be launched) and the decoded output.
-     */
-    private static func runProcess(_ path: String, arguments: [String]) -> (status: Int32, output: String) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: path)
-        process.arguments = arguments
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        do {
-            try process.run()
-        } catch {
-            return (-1, error.localizedDescription)
-        }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return (process.terminationStatus, String(bytes: data, encoding: .utf8) ?? "")
     }
 }

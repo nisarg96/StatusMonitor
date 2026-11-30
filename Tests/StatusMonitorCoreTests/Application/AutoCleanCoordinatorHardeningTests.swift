@@ -13,59 +13,12 @@ final class CoordinatorClock {
     }
 }
 
-/// Counts availability checks and purge runs. Never touches the system.
-final class CoordinatorPurgeDouble: PrivilegedPurgeExecutor {
-    var available = true
-    private(set) var availabilityChecks = 0
-    private(set) var purgeCalls = 0
-
-    func isAvailable() -> Bool {
-        availabilityChecks += 1
-        return available
-    }
-
-    func purge() -> Int32 {
-        purgeCalls += 1
-        return 0
-    }
-}
-
-final class CoordinatorPressureDouble: MemoryPressureRunner {
-    func run() -> Int32 { 0 }
-}
-
-final class CoordinatorNoopLog: RemediationLogWriter {
-    func write(_ entry: RemediationLogEntry) {}
-}
-
-final class CoordinatorNoMemory: AvailableMemorySource {
-    func readAvailableBytes() -> UInt64? { nil }
-}
-
-/// Keeps background work until the test runs it, so the caller's thread can be observed.
-final class DeferredRunner {
-    private(set) var pending: [() -> Void] = []
-
-    func run(_ work: @escaping () -> Void, _ done: @escaping () -> Void) {
-        pending.append {
-            work()
-            done()
-        }
-    }
-
-    func drain() {
-        let queued = pending
-        pending = []
-        queued.forEach { $0() }
-    }
-}
-
 @Suite("AutoCleanCoordinator hardening")
 struct AutoCleanCoordinatorHardeningTests {
     private static let settings = MetricSettings(autoCleanEnabled: true, autoCleanThresholdPercent: 90)
 
     private static func makeCoordinator(
-        purge: CoordinatorPurgeDouble,
+        purge: FakePurge,
         clock: CoordinatorClock,
         mono: FakeClock,
         runner: @escaping AutoCleanCoordinator.Runner = { work, done in
@@ -75,9 +28,9 @@ struct AutoCleanCoordinatorHardeningTests {
     ) -> AutoCleanCoordinator {
         let clean = MemoryCleanUseCase(
             purge: purge,
-            pressure: CoordinatorPressureDouble(),
-            memory: CoordinatorNoMemory(),
-            log: CoordinatorNoopLog(),
+            pressure: FakePressureRunner(),
+            memory: ScriptedMemory([]),
+            log: RecordingLog(),
             now: { Date(timeIntervalSince1970: clock.epoch) },
             recordClean: { clock.storedLastClean = $0 }
         )
@@ -94,7 +47,7 @@ struct AutoCleanCoordinatorHardeningTests {
 
     @Test("a clock moved back keeps Auto Clean working after the cooldown")
     func clockMovedBackDoesNotLockOut() {
-        let purge = CoordinatorPurgeDouble()
+        let purge = FakePurge()
         let clock = CoordinatorClock(epoch: 900, storedLastClean: 1_000)
         let mono = FakeClock()
         let coordinator = Self.makeCoordinator(purge: purge, clock: clock, mono: mono)
@@ -115,7 +68,7 @@ struct AutoCleanCoordinatorHardeningTests {
 
     @Test("the availability check never runs on the caller's thread during a tick")
     func tickReadsCacheOnly() {
-        let purge = CoordinatorPurgeDouble()
+        let purge = FakePurge()
         let clock = CoordinatorClock(epoch: 1_000)
         let mono = FakeClock()
         let deferred = DeferredRunner()
@@ -134,7 +87,7 @@ struct AutoCleanCoordinatorHardeningTests {
 
     @Test("priming at launch makes the first due tick clean without a blocking check")
     func primedAtLaunch() {
-        let purge = CoordinatorPurgeDouble()
+        let purge = FakePurge()
         let clock = CoordinatorClock(epoch: 1_000)
         let mono = FakeClock()
         let deferred = DeferredRunner()
@@ -151,7 +104,7 @@ struct AutoCleanCoordinatorHardeningTests {
 
     @Test("a skipped clean does not bypass the re-probe throttle")
     func skippedCleanKeepsReprobeThrottle() {
-        let purge = CoordinatorPurgeDouble()
+        let purge = FakePurge()
         let clock = CoordinatorClock(epoch: 1_000)
         let mono = FakeClock()
         let coordinator = Self.makeCoordinator(purge: purge, clock: clock, mono: mono)

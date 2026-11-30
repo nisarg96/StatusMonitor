@@ -1,29 +1,18 @@
 import Foundation
 
-/// Which renderer draws an item. Most items have one slot each; CPU has a second slot while it shows RAM in GB.
-enum MenuBarGlyphSlot: Hashable {
-    /// The renderer for one metric item.
-    case item(MetricItemID)
-    /// The CPU renderer used while the CPU item shows used RAM in GB.
-    case cpuMemoryMode
-}
-
-/// Builds one item's glyph from the inputs, or nil when the item has no value.
-typealias MenuBarGlyphRenderer = @Sendable (MenuBarGlyphInputs) -> MenuBarGlyph?
-
 /// Maps each slot to the function that builds its glyph. Each function switches on the item's style.
 enum MenuBarGlyphTable {
     /// The renderer for each slot.
     static let renderers: [MenuBarGlyphSlot: MenuBarGlyphRenderer] = [
-        .item(.cpu): MenuBarGlyphItems.cpu,
-        .cpuMemoryMode: MenuBarGlyphItems.cpuMemory,
-        .item(.ram): MenuBarGlyphItems.ram,
-        .item(.gpu): MenuBarGlyphItems.gpu,
-        .item(.network): MenuBarGlyphRates.network,
-        .item(.disk): MenuBarGlyphRates.disk,
-        .item(.memoryPressure): MenuBarGlyphItems.memoryPressure,
-        .item(.thermal): MenuBarGlyphItems.thermal,
-        .item(.battery): MenuBarGlyphItems.battery
+        .item(.cpu): { MenuBarGlyphItems.cpu($0) },
+        .cpuMemoryMode: { MenuBarGlyphItems.cpuMemory($0) },
+        .item(.ram): { MenuBarGlyphItems.ram($0) },
+        .item(.gpu): { MenuBarGlyphItems.gpu($0) },
+        .item(.network): { MenuBarGlyphRates.network($0) },
+        .item(.disk): { MenuBarGlyphRates.disk($0) },
+        .item(.memoryPressure): { MenuBarGlyphItems.memoryPressure($0) },
+        .item(.thermal): { MenuBarGlyphItems.thermal($0) },
+        .item(.battery): { MenuBarGlyphItems.battery($0) }
     ]
 
     /**

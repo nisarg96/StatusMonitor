@@ -29,6 +29,17 @@ struct FileRemediationLogTests {
         }
     }
 
+    @Test("the created log file is readable and writable by the owner only")
+    func fileModeIsOwnerOnly() throws {
+        try withTempDirectory { directory in
+            let url = directory.appendingPathComponent("logs/remediation.log")
+            FileRemediationLog(url: url).write(entry(0, "first"))
+
+            let mode = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+            #expect(mode == 0o600)
+        }
+    }
+
     @Test("a path that cannot be written does not throw or crash")
     func unwritablePathIsIgnored() {
         let log = FileRemediationLog(url: URL(fileURLWithPath: "/dev/null/nope/remediation.log"))

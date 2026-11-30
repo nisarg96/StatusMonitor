@@ -2,18 +2,6 @@ import Foundation
 import Testing
 @testable import StatusMonitorCore
 
-final class FakeLoginItem: LoginItemService {
-    var enabled = false
-    var failure: Error?
-
-    var isEnabled: Bool { enabled }
-
-    func setEnabled(_ value: Bool) throws {
-        if let failure { throw failure }
-        enabled = value
-    }
-}
-
 private struct RegistrationError: LocalizedError {
     var errorDescription: String? { "Operation not permitted" }
 }
@@ -39,7 +27,7 @@ struct MenuBarItemDefaultsTests {
 
     @Test("memory pressure, disk, battery and temperature are hidden in the bar by default")
     func crowdedItemsHidden() {
-        #expect(MenuBarItem.defaultHidden == [.memoryPressure, .disk, .battery, .thermal])
+        #expect(MetricItemID.defaultHidden == [.memoryPressure, .disk, .battery, .thermal])
     }
 
     @Test("showing a hidden item adds its segment")

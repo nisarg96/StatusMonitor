@@ -47,7 +47,7 @@ struct PopoverNetworkSection: View {
                     )
                     .frame(width: 210)
                 }
-                if let today, let line = todayLine(today) {
+                if let today, let line = NetworkTodayText.line(today: today, directions: directions) {
                     Text(line)
                         .font(.system(size: 12, design: .monospaced))
                         .foregroundStyle(PopoverPalette.secondaryText)
@@ -69,14 +69,6 @@ struct PopoverNetworkSection: View {
             result.append(ChartLine(id: "download", history: downHistory, color: PopoverPalette.download, dashed: true))
         }
         return result
-    }
-
-    /// Today's totals for the shown directions, or nil when none is shown.
-    private func todayLine(_ today: DailyTraffic) -> String? {
-        var parts: [String] = []
-        if directions.contains(.upload) { parts.append("↑ \(ByteCountFormat.text(today.upBytes))") }
-        if directions.contains(.download) { parts.append("↓ \(ByteCountFormat.text(today.downBytes))") }
-        return parts.isEmpty ? nil : "Today " + parts.joined(separator: " · ")
     }
 
     /// A label whose arrow takes its own colour, then the value in the text colour.

@@ -88,4 +88,20 @@ struct SpeedTestWindowTests {
         #expect(window.outcome?.mbps == nil)
         #expect(window.outcome?.endedByCap == true)
     }
+
+    @Test("known byte totals give exact decimal Mbit/s for the sample and for the outcome")
+    func exactDecimalMbps() {
+        var window = makeWindow()
+        _ = window.update(totalBytes: 0, now: 0)
+        // 1,000,000 bytes over 1 s is 8,000,000 bits per second, which is 8.0 Mbit/s in decimal units.
+        #expect(window.update(totalBytes: 1_000_000, now: 1.0) == 8.0)
+        #expect(window.phase == .warmUp)
+        _ = window.update(totalBytes: 1_000_000, now: 3.0)
+        #expect(window.phase == .measuring)
+
+        // 1,250,000 bytes over a 10 s window is 1,000,000 bits per second, which is 1.0 Mbit/s.
+        _ = window.update(totalBytes: 2_250_000, now: 13.0)
+        #expect(window.phase == .finished)
+        #expect(window.outcome == SpeedTestWindow.Outcome(mbps: 1.0, endedByCap: false))
+    }
 }

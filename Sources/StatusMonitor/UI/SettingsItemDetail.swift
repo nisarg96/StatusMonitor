@@ -67,7 +67,7 @@ struct SettingsItemDetail: View {
             snapshot: monitor.snapshot,
             config: config,
             history: monitor.histories,
-            physicalMemoryBytes: ProcessInfo.processInfo.physicalMemory,
+            physicalMemoryBytes: monitor.physicalMemoryBytes,
             networkDirections: NetworkDirection.shown(in: settings.settings)
         )
         let image = glyph.map { MenuBarImageRenderer.image(for: $0) }

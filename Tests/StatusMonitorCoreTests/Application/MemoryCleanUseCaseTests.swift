@@ -2,51 +2,6 @@ import Foundation
 import Testing
 @testable import StatusMonitorCore
 
-final class FakePurge: PrivilegedPurgeExecutor {
-    var available = true
-    var purgeExitCode: Int32 = 0
-    private(set) var purgeCalls = 0
-
-    func isAvailable() -> Bool { available }
-
-    func purge() -> Int32 {
-        purgeCalls += 1
-        return purgeExitCode
-    }
-}
-
-final class FakePressureRunner: MemoryPressureRunner {
-    var exitCode: Int32 = 0
-    private(set) var runs = 0
-
-    func run() -> Int32 {
-        runs += 1
-        return exitCode
-    }
-}
-
-/// Returns a scripted sequence of available-memory readings, one per call.
-final class ScriptedMemory: AvailableMemorySource {
-    var readings: [UInt64?]
-
-    init(_ readings: [UInt64?]) {
-        self.readings = readings
-    }
-
-    func readAvailableBytes() -> UInt64? {
-        guard !readings.isEmpty else { return nil }
-        return readings.removeFirst()
-    }
-}
-
-final class RecordingLog: RemediationLogWriter {
-    private(set) var entries: [RemediationLogEntry] = []
-
-    func write(_ entry: RemediationLogEntry) {
-        entries.append(entry)
-    }
-}
-
 @Suite("MemoryCleanUseCase")
 struct MemoryCleanUseCaseTests {
     @Test("standard clean runs purge once and measures before and after")

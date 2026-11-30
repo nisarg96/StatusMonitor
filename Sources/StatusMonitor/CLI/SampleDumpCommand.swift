@@ -33,7 +33,9 @@ enum SampleDumpCommand {
             Thread.sleep(forTimeInterval: MonitorViewModel.openInterval)
             let snapshot = useCase.execute()
             print("[\(index)] \(StatusTitleFormatter.title(for: snapshot, settings: settings))")
-            for row in ReadoutBuilder.rows(for: snapshot, settings: settings) {
+            for row in ReadoutBuilder.rows(
+                for: snapshot, settings: settings, physicalMemoryBytes: ProcessInfo.processInfo.physicalMemory
+            ) {
                 print("      \(row.label): \(row.value)")
             }
         }

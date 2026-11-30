@@ -60,6 +60,32 @@ struct CloudflareSpeedTestClientTests {
         expectNoUnexpectedRequests()
     }
 
+    /**
+     Checks the rates and latency of one stubbed run against loose ranges.
+
+     The URLSession delegate threads call the clock in no fixed order, and the stub answers instantly, so no
+     exact Mbit/s value is stable at client level. The exact arithmetic is pinned in `SpeedTestWindowTests`.
+     Latency comes from timed stub round trips, so only its sign is asserted: it is nil or non-negative.
+
+     The upload cap is not tested here. `SpeedTestStubProtocol` drains the upload body without counting it, so a
+     test could not observe the counted upload bytes, and faking that would prove nothing. The download cap is
+     likewise not observable as a byte count at client level. Its limit is pinned by
+     `SpeedTestWindowTests.dataCapEndsWindow`, and `downloadCapEndsPhaseEarly` checks that it ends the phase early.
+     */
+    @Test("download and upload rates are finite and in a loose range, and latency is nil or non-negative")
+    func ratesAndLatencyInLooseRange() async throws {
+        SpeedTestStubBook.shared.reset { _, bytes in .respond(status: 200, bodyBytes: bytes ?? 0) }
+        let result = try await makeClient().run { _ in }
+        let downloadMbps = try #require(result.downloadMbps)
+        let uploadMbps = try #require(result.uploadMbps)
+        #expect(downloadMbps.isFinite && downloadMbps > 0 && downloadMbps < 1_000_000)
+        #expect(uploadMbps.isFinite && uploadMbps >= 0 && uploadMbps < 1_000_000)
+        if let latencyMs = result.latencyMs {
+            #expect(latencyMs >= 0)
+        }
+        expectNoUnexpectedRequests()
+    }
+
     @Test("progress arrives in the order latency, download, upload")
     func progressOrder() async throws {
         SpeedTestStubBook.shared.reset { _, bytes in .respond(status: 200, bodyBytes: bytes ?? 0) }

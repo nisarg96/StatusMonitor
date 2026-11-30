@@ -1,46 +1,6 @@
 import Foundation
 
 /**
- One executed step of a clean, with its exit code and the available-memory delta it produced.
- */
-public struct CleanStep: Equatable, Sendable {
-    /// The step's label, such as `purge`, `memory_pressure -l warn` or `purge (second pass)`.
-    public let name: String
-    /// The exit code of the step's command.
-    public let exitCode: Int32?
-    /// Available memory in bytes before the step, or nil when that reading is missing.
-    public let availableBeforeBytes: UInt64?
-    /// Available memory in bytes after the step, or nil when that reading is missing.
-    public let availableAfterBytes: UInt64?
-
-    /// Change in available memory across this step. Nil when either reading is missing. Never estimated.
-    public var deltaBytes: Int64? {
-        guard let before = availableBeforeBytes, let after = availableAfterBytes else { return nil }
-        return Int64(bitPattern: after &- before)
-    }
-}
-
-/// Result of one clean attempt. A skipped attempt has no steps and carries the reason.
-public struct CleanOutcome: Equatable, Sendable {
-    /// The preset that was requested.
-    public let preset: CleanPreset
-    /// What started the clean. The Clean now buttons pass `manual` and Auto Clean passes `auto`.
-    public let trigger: String
-    /// Why the clean did not run, or nil when it ran.
-    public let skippedReason: String?
-    /// The executed steps, in order. Empty when the clean was skipped.
-    public let steps: [CleanStep]
-
-    /// Total change from before the first step to after the last. Nil when skipped or unmeasurable.
-    public var totalDeltaBytes: Int64? {
-        guard skippedReason == nil,
-              let first = steps.first?.availableBeforeBytes,
-              let last = steps.last?.availableAfterBytes else { return nil }
-        return Int64(bitPattern: last &- first)
-    }
-}
-
-/**
  Runs Standard and Extreme Clean.
 
  Each step is measured and logged, so reported deltas are real measurements.
@@ -64,6 +24,7 @@ public final class MemoryCleanUseCase {
     /// Guards `cleanRunning` and `executedCleans`. Read and written from any thread.
     private let slotLock = NSLock()
     private var cleanRunning = false
+    private var autoCleanPending = false
     private var executedCleans = 0
 
     /**
@@ -109,18 +70,41 @@ public final class MemoryCleanUseCase {
     }
 
     /**
-     Takes the shared clean slot.
+     Runs `body` while holding the shared clean slot, and gives the slot back when `body` returns.
 
-     Each true return must be followed by exactly one `runReservedClean`, which gives the slot back.
+     The slot is released on every exit from `body`, so a caller cannot leave it taken.
 
-     - Returns: False when a clean is already running, otherwise true.
+     - Parameter body: The work to run while the slot is held. It runs on the calling thread.
+     - Returns: The result of `body`, or nil when a clean already holds the slot and `body` did not run.
      */
-    public func reserveCleanSlot() -> Bool {
+    public func withReservedSlot<T>(_ body: () -> T) -> T? {
+        reserveSlot(allowingAutoReservation: false, body)
+    }
+
+    /**
+     Marks an automatic clean as queued, or clears the mark.
+
+     While the mark is set, a manual clean is skipped, so a manual and an automatic clean share one in-flight guard even
+     before the automatic clean starts running. The queued automatic clean itself is not blocked by the mark.
+
+     - Parameter pending: True when an automatic clean is queued or running, false once it has finished.
+     */
+    func setAutoCleanPending(_ pending: Bool) {
         slotLock.lock()
-        defer { slotLock.unlock() }
-        guard !cleanRunning else { return false }
+        autoCleanPending = pending
+        slotLock.unlock()
+    }
+
+    private func reserveSlot<T>(allowingAutoReservation: Bool, _ body: () -> T) -> T? {
+        slotLock.lock()
+        guard !cleanRunning, allowingAutoReservation || !autoCleanPending else {
+            slotLock.unlock()
+            return nil
+        }
         cleanRunning = true
-        return true
+        slotLock.unlock()
+        defer { releaseCleanSlot() }
+        return body()
     }
 
     /**
@@ -129,30 +113,19 @@ public final class MemoryCleanUseCase {
      - Parameters:
        - preset: The clean to run.
        - trigger: What started the clean, such as `manual` or `auto`. It is recorded in the log and the outcome.
-     - Returns: The outcome. It is skipped, with no steps, when another clean is running.
+     - Returns: The outcome. It is skipped, with no steps, when another clean is running or the purge helper is not
+       available.
      */
     public func clean(_ preset: CleanPreset, trigger: String) -> CleanOutcome {
-        guard reserveCleanSlot() else {
-            return logged(CleanOutcome(
-                preset: preset, trigger: trigger,
-                skippedReason: AutoCleanDecision.SkipReason.cleanInProgress.message, steps: []
-            ))
-        }
-        return runReservedClean(preset, trigger: trigger)
+        reserveSlot(allowingAutoReservation: trigger == AutoCleanCoordinator.trigger) {
+            runClean(preset, trigger: trigger)
+        } ?? logged(CleanOutcome(
+            preset: preset, trigger: trigger,
+            skippedReason: AutoCleanDecision.SkipReason.cleanInProgress.message, steps: []
+        ))
     }
 
-    /**
-     Runs a clean whose slot the caller reserved with `reserveCleanSlot`.
-
-     The slot is released when this returns.
-
-     - Parameters:
-       - preset: The clean to run.
-       - trigger: What started the clean, such as `manual` or `auto`. It is recorded in the log and the outcome.
-     - Returns: The outcome. It is skipped, with no steps, when the purge helper is not available.
-     */
-    public func runReservedClean(_ preset: CleanPreset, trigger: String) -> CleanOutcome {
-        defer { releaseCleanSlot() }
+    private func runClean(_ preset: CleanPreset, trigger: String) -> CleanOutcome {
         guard purge.isAvailable() else {
             return logged(CleanOutcome(
                 preset: preset, trigger: trigger,

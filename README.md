@@ -37,7 +37,7 @@ Each card is also rendered on its own, in light and dark.
 ## Features
 
 - **Live menu bar readouts** for CPU, RAM, network, disk, GPU, memory pressure, battery, and temperature. Only metrics your Mac can provide are shown.
-- **Popover with live details.** Cards appear for every metric your Mac supports, whether or not the item is on the menu bar, and hiding an item in Settings leaves its card in place. Each card has its own switch for showing that item in the menu bar. Cards cover CPU and memory, GPU, memory pressure, disk I/O, battery, network, and temperature and fans.
+- **Popover with live details.** Cards appear for every metric your Mac supports. Hiding an item from the menu bar in Settings leaves its card in place. The CPU and Network cards have a switch that shows the item in the menu bar. The other cards have a switch that turns the metric on or off. When it is off, the card collapses to its header and the item leaves the menu bar. Cards cover CPU and memory, GPU, memory pressure, disk I/O, battery, network, and temperature and fans.
 - **Speed test** on demand: press Run to measure download and upload in Mbit/s, latency and jitter. Nothing runs on its own. Packet loss is not measured yet.
 - **Battery details** on request: charge, health, cycle count, power source, Low Power Mode, and time remaining.
 - **Memory Clean** frees inactive memory using macOS's built-in `purge` command. It can run a Standard Clean or an Extreme Clean, and an **Auto Clean** can run it when used RAM passes a threshold you set.

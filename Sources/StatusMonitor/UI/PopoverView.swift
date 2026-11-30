@@ -25,13 +25,10 @@ struct PopoverView: View {
     /// The speed test shown on the Network card. Nil hides its controls.
     var speedTest: SpeedTestViewModel?
 
-    /// Real physical RAM, so the RAM total is never a sample value.
-    private let physicalBytes: UInt64 = ProcessInfo.processInfo.physicalMemory
-
     var body: some View {
         let metrics = settings.settings
         let caps = monitor.capabilities
-        let rows = ReadoutBuilder.rows(for: monitor.snapshot, settings: metrics)
+        let rows = monitor.readoutRows(settings: metrics)
 
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
@@ -116,7 +113,7 @@ struct PopoverView: View {
                     snapshot: monitor.snapshot,
                     settings: metrics,
                     ramAccent: rows.first { $0.id == "ram" }?.accent,
-                    physicalBytes: physicalBytes,
+                    physicalBytes: monitor.physicalMemoryBytes,
                     history: monitor.timedHistories[.cpu] ?? TimedSampleHistory(),
                     onToggle: { settings.setShowCPU($0) }
                 )
@@ -148,7 +145,8 @@ struct PopoverView: View {
                 onToggle: { settings.setCollectorEnabled(.gpu, $0) },
                 lines: utilization.map { percent in
                     [PopoverMetricSection.Line(
-                        id: "gpu", label: "Utilisation", value: Format.percent(percent), bar: percent / 100
+                        id: "gpu", label: "Utilisation", value: Format.percent(percent),
+                        bar: BarFraction.percent(percent)
                     )]
                 } ?? []
             )
@@ -283,7 +281,7 @@ struct PopoverView: View {
         return rows.filter { $0.collector == .battery && $0.id != "flow" }.map { row in
             var line = makeLine(row)
             if row.id == "batt", let percent {
-                line.bar = Double(percent) / 100
+                line.bar = BarFraction.percent(Double(percent))
             }
             return line
         }

@@ -1,33 +1,5 @@
 import Foundation
 
-/// How one status bar item is drawn.
-public enum MenuBarItemStyle: String, CaseIterable, Codable, Sendable {
-    /// Icon and one value, e.g. "CPU 14%". Narrowest.
-    case value
-    /// Two values stacked in one slot, e.g. upload above download.
-    case stacked
-    /// A small bar per core, or one bar for a single metric.
-    case bars
-    /// The last samples as a line, plus the current value.
-    case sparkline
-    /// A ring that fills with the percentage.
-    case ring
-    /// Two related metrics on one item, with the alert colour applied when a threshold is crossed.
-    case grouped
-    /// Icon only, no value. Used for memory pressure, where the icon's shape carries the state.
-    case icon
-}
-
-/// What a click on the item does.
-public enum MenuBarClickAction: String, CaseIterable, Codable, Sendable {
-    /// Shows the popover.
-    case showPopover
-    /// Opens Activity Monitor.
-    case openActivityMonitor
-    /// Does nothing.
-    case nothing
-}
-
 /**
  Per-item appearance and behaviour.
 
@@ -103,22 +75,5 @@ public struct MenuBarItemConfig: Equatable, Codable, Sendable {
         case .memoryPressure: return MenuBarItemConfig(style: .icon)
         case .battery: return MenuBarItemConfig(style: .value)
         }
-    }
-}
-
-extension MetricSettings {
-    /**
-     Returns the config for an item.
-
-     - Parameter item: The item to get the config for.
-     - Returns: The user's config for the item, or its default when the user has not set one. A stored style that the
-       item does not allow is replaced by the item's default style.
-     */
-    public func itemConfig(for item: MetricItemID) -> MenuBarItemConfig {
-        guard var config = menuBarItemConfigs[item] else { return MenuBarItemConfig.defaults(for: item) }
-        if !MenuBarItemConfig.allowedStyles(for: item).contains(config.style) {
-            config.style = MenuBarItemConfig.defaults(for: item).style
-        }
-        return config
     }
 }

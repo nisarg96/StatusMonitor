@@ -35,9 +35,16 @@ enum MenuBarGlyphItems {
      - Returns: The glyph, or nil until the Mac's physical memory is known.
      */
     static func cpuMemory(_ inputs: MenuBarGlyphInputs) -> MenuBarGlyph? {
+        if inputs.snapshot.memoryUsedBytes == nil {
+            return .level(symbol: MetricSymbol.cpu, value: ReadoutBuilder.emptyValue, accent: .normal)
+        }
         guard let percent = inputs.ramUsedPercent else { return nil }
         let accent = RAMAlertLevel.level(usedPercent: percent, thresholdPercent: inputs.ramThresholdPercent)
-        return .level(symbol: MetricSymbol.cpu, value: Format.gib(inputs.snapshot.memoryUsedBytes), accent: accent)
+        return .level(
+            symbol: MetricSymbol.cpu,
+            value: Format.gibOrEmpty(inputs.snapshot.memoryUsedBytes),
+            accent: accent
+        )
     }
 
     /**
@@ -51,6 +58,9 @@ enum MenuBarGlyphItems {
      - Returns: The glyph for the current style, or nil until the Mac's physical memory is known.
      */
     static func ram(_ inputs: MenuBarGlyphInputs) -> MenuBarGlyph? {
+        if inputs.snapshot.memoryUsedBytes == nil {
+            return .level(symbol: MetricSymbol.memory, value: ReadoutBuilder.emptyValue, accent: .normal)
+        }
         guard let percent = inputs.ramUsedPercent else { return nil }
         let alert = inputs.isAlert(percent)
         switch inputs.style {
@@ -59,10 +69,10 @@ enum MenuBarGlyphItems {
                          value: Format.percent(percent), alert: alert)
         case .sparkline:
             return .sparkline(symbol: MetricSymbol.memory, levels: inputs.levels(.ram, percentScale: true),
-                              value: Format.gib(inputs.snapshot.memoryUsedBytes), alert: alert)
+                              value: Format.gibOrEmpty(inputs.snapshot.memoryUsedBytes), alert: alert)
         default:
             let accent = RAMAlertLevel.level(usedPercent: percent, thresholdPercent: inputs.ramThresholdPercent)
-            return .level(symbol: MetricSymbol.memory, value: Format.gib(inputs.snapshot.memoryUsedBytes),
+            return .level(symbol: MetricSymbol.memory, value: Format.gibOrEmpty(inputs.snapshot.memoryUsedBytes),
                           accent: accent)
         }
     }

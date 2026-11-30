@@ -14,11 +14,13 @@ public final class AutoCleanCoordinator {
     /**
      Runs `work` in the background, then calls `done` once `work` has finished.
 
-     The default runner calls `work` on a utility queue and `done` on the main queue. Tests pass a synchronous runner.
+     The composition root supplies the production runner, which calls `work` on a utility queue and `done` on the main
+     queue. Tests pass a synchronous runner.
      */
     public typealias Runner = (_ work: @escaping () -> Void, _ done: @escaping () -> Void) -> Void
 
     /// A failed or stale helper check is retried no more often than this, in seconds.
+    static let trigger = "auto"
     static let reprobeIntervalSeconds: Double = 60
     private static let nanosecondsPerSecond = 1_000_000_000.0
 
@@ -32,6 +34,8 @@ public final class AutoCleanCoordinator {
     private let runner: Runner
 
     private var armed = true
+    /// True from the moment an automatic clean is started until its `done` callback runs. Main thread only.
+    private var autoCleanInFlight = false
     private var paused = false
     private var failureCount = 0
     /// Monotonic seconds when used RAM last rose to the threshold. Nil while it is below.
@@ -73,12 +77,7 @@ public final class AutoCleanCoordinator {
         monotonic: MonotonicClock,
         now: @escaping () -> Date = Date.init,
         invalidateHelperCache: @escaping () -> Void = {},
-        runner: @escaping Runner = { work, done in
-            DispatchQueue.global(qos: .utility).async {
-                work()
-                DispatchQueue.main.async { done() }
-            }
-        }
+        runner: @escaping Runner
     ) {
         self.purge = purge
         self.clean = clean
@@ -153,7 +152,7 @@ public final class AutoCleanCoordinator {
         )
         inputs.armed = armed
         inputs.paused = paused
-        inputs.cleanInProgress = clean.isCleaning
+        inputs.cleanInProgress = clean.isCleaning || autoCleanInFlight
         inputs.cooldownSeconds = cooldownSeconds
         inputs.sustainStartSeconds = sustainStart
         inputs.monotonicNowSeconds = monoNow
@@ -214,22 +213,27 @@ public final class AutoCleanCoordinator {
     }
 
     /**
-     Takes the shared clean slot on the caller's thread and starts the purge in the background.
+     Starts the purge in the background.
 
-     Taking the slot here means a second tick cannot queue a second clean before the first one starts. The purge itself
-     runs in the background.
+     The in-flight flag is set here, so a second tick cannot queue a second clean before the first one starts. The
+     shared clean slot is taken by the clean use case inside the background work and released when the purge ends.
 
-     - Returns: `.clean` when the clean started, or `.skip(reason: .cleanInProgress)` when another clean holds the slot.
+     - Returns: `.clean` when the clean started, or `.skip(reason: .cleanInProgress)` when another clean is running.
      */
     private func startClean() -> AutoCleanDecision {
-        guard clean.reserveCleanSlot() else { return .skip(reason: .cleanInProgress) }
+        guard !autoCleanInFlight, !clean.isCleaning else { return .skip(reason: .cleanInProgress) }
+        autoCleanInFlight = true
+        clean.setAutoCleanPending(true)
         armed = false
         let cleanUseCase = clean
         runner({ [weak self] in
-            let outcome = cleanUseCase.runReservedClean(.standard, trigger: "auto")
+            let outcome = cleanUseCase.clean(.standard, trigger: Self.trigger)
             self?.storePendingOutcome(outcome)
         }, { [weak self] in
-            guard let self, let outcome = self.takePendingOutcome() else { return }
+            guard let self else { return }
+            self.autoCleanInFlight = false
+            self.clean.setAutoCleanPending(false)
+            guard let outcome = self.takePendingOutcome() else { return }
             self.apply(outcome)
         })
         return .clean

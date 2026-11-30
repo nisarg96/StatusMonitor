@@ -60,11 +60,11 @@ public final class UserDefaultsSettingsRepository: SettingsRepository {
         let hidden = (defaults.stringArray(forKey: Key.hiddenBatteryDetails) ?? [])
             .compactMap { BatteryDetail(rawValue: $0) }
 
-        let hiddenItems: Set<MenuBarItem>
+        let hiddenItems: Set<MetricItemID>
         if let stored = defaults.stringArray(forKey: Key.hiddenMenuBarItems) {
-            hiddenItems = Set(stored.compactMap { MenuBarItem(rawValue: $0) })
+            hiddenItems = Set(stored.compactMap { MetricItemID(rawValue: $0) }.filter { !$0.hasOwnSwitch })
         } else {
-            hiddenItems = MenuBarItem.defaultHidden
+            hiddenItems = MetricItemID.defaultHidden
         }
 
         return MetricSettings(

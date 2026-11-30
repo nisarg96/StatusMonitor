@@ -63,7 +63,8 @@ struct StatusItemViewModelTests {
             monitor = MonitorViewModel(
                 useCase: SampleSystemMetricsUseCase(sources: fakes.sources),
                 settings: settings,
-                scheduler: FakeRefreshScheduler()
+                scheduler: FakeRefreshScheduler(),
+                physicalMemoryBytes: 8 * 1_024 * 1_024 * 1_024
             )
         }
     }

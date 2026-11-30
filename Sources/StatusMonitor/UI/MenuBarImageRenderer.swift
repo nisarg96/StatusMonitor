@@ -327,30 +327,53 @@ enum MenuBarImageRenderer {
 
     // MARK: - Helpers
 
+    /// Cache key for a tinted symbol: the symbol image and the colour it is filled with.
+    private struct TintKey: Hashable {
+        let image: ObjectIdentifier
+        let color: NSColor
+    }
+
+    private static let cacheLock = NSLock()
+    private nonisolated(unsafe) static var symbolCache: [String: NSImage] = [:]
+    private nonisolated(unsafe) static var tintCache: [TintKey: NSImage] = [:]
+
     /**
-     Returns the named SF Symbol at the status bar's 12 pt regular size.
+     Returns the named SF Symbol at the status bar's 12 pt regular size, built once per name.
 
      - Parameter name: The SF Symbol name.
      - Returns: The image, or nil when the symbol does not exist.
      */
     private static func symbolImage(_ name: String) -> NSImage? {
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        if let cached = symbolCache[name] { return cached }
         let configuration = NSImage.SymbolConfiguration(pointSize: 12, weight: .regular)
-        return NSImage(systemSymbolName: name, accessibilityDescription: name)?.withSymbolConfiguration(configuration)
+        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: name)?
+            .withSymbolConfiguration(configuration) else { return nil }
+        symbolCache[name] = image
+        return image
     }
 
     /**
-     Returns a copy of an image filled with one colour, keeping its alpha.
+     Returns an image filled with one colour, keeping its alpha. The fill happens when the image is drawn, and the
+     result is built once per image and colour.
 
      - Parameter image: The image to tint.
      - Parameter color: The colour to fill the image's opaque pixels with.
-     - Returns: The tinted copy, or the original image when it cannot be copied.
+     - Returns: The tinted image.
      */
     private static func tint(_ image: NSImage, _ color: NSColor) -> NSImage {
-        let tinted = image.copy() as? NSImage ?? image
-        tinted.lockFocus()
-        color.set()
-        NSRect(origin: .zero, size: tinted.size).fill(using: .sourceAtop)
-        tinted.unlockFocus()
+        let key = TintKey(image: ObjectIdentifier(image), color: color)
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        if let cached = tintCache[key] { return cached }
+        let tinted = NSImage(size: image.size, flipped: false) { rect in
+            image.draw(in: rect)
+            color.set()
+            rect.fill(using: .sourceAtop)
+            return true
+        }
+        tintCache[key] = tinted
         return tinted
     }
 
