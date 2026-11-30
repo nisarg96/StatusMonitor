@@ -62,3 +62,14 @@ Keep your fork's `main` in step with the original by running `git fetch upstream
 - **Documentation comments** are required on every public declaration (see above).
 - **No third-party dependencies**, and no shelling out to `top` or `ps`.
 - Known limitations are listed in [LIMITATIONS.md](docs/LIMITATIONS.md).
+
+### Project layout
+
+```
+Sources/StatusMonitorCore/    Domain, Application, Presentation (view models), Infrastructure (adapters)
+Sources/StatusMonitor/        App, CLI, and UI (AppKit status item and SwiftUI views)
+Tests/StatusMonitorCoreTests/ Swift Testing suites, mirroring the Sources layout
+Support/Info.plist            bundle metadata (LSUIElement = true, no Dock icon)
+compile.sh                    build, bundle, and ad-hoc codesign
+lint.sh                       SwiftLint runner
+```
