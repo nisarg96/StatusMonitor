@@ -18,8 +18,8 @@ struct PopoverDiskSection: View {
         PopoverSectionCard(title: "Disk", shown: shown, onToggle: onToggle) {
             VStack(alignment: .leading, spacing: 8) {
                 if let disk {
-                    PopoverValueRow(label: "↓ Read", value: Format.rate(disk.readBps))
-                    PopoverValueRow(label: "↑ Write", value: Format.rate(disk.writeBps))
+                    PopoverValueRow(label: "Read", value: Format.rate(disk.readBps))
+                    PopoverValueRow(label: "Write", value: Format.rate(disk.writeBps))
                 }
                 if !read.samples.isEmpty {
                     ChartHoverChart(

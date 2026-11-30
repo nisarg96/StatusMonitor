@@ -85,7 +85,7 @@ struct StatusTitleFormatterTests {
         // Every item shown, so the full bar is checked.
         let title = StatusTitleFormatter.title(for: snapshot, settings: MetricSettings(hiddenMenuBarItems: []))
         #expect(title == "CPU 8% · RAM 3.2 GB · GPU 12% · Mem Normal · "
-            + "↓ 2.1 MB/s ↑ 409.6 KB/s · Disk ↓ 1.2 MB/s ↑ 0 B/s · 🔋 84% · 54 °C")
+            + "↓ 2.1 MB/s ↑ 409.6 KB/s · Disk R 1.2 MB/s W 0 B/s · 🔋 84% · 54 °C")
     }
 
     @Test("a missing optional value drops its segment with no empty separator")

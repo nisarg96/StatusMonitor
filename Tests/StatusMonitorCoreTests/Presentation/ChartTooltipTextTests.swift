@@ -11,7 +11,7 @@ struct ChartTooltipTextTests {
 
     @Test("disk tooltip shows read then write")
     func disk() {
-        #expect(ChartTooltipText.disk(readBps: 2048, writeBps: 0) == ["↓ 2.0 KB/s", "↑ 0 B/s"])
+        #expect(ChartTooltipText.disk(readBps: 2048, writeBps: 0) == ["R 2.0 KB/s", "W 0 B/s"])
     }
 
     @Test("CPU tooltip shows the whole percent")

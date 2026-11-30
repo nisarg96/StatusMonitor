@@ -91,7 +91,7 @@ struct MenuBarItemSegmentTests {
     func disk() {
         let snapshot = SystemSnapshot(disk: DiskRates(readBps: 2_048, writeBps: 1_024))
         #expect(segment(.disk, snapshot) == TitleSegment(
-            symbol: MetricSymbol.disk, plainLabel: "Disk", value: "↓ 2.0 KB/s ↑ 1.0 KB/s"))
+            symbol: MetricSymbol.disk, plainLabel: "Disk", value: "R 2.0 KB/s W 1.0 KB/s"))
         #expect(segment(.disk, SystemSnapshot()) == nil)
     }
 

@@ -41,10 +41,10 @@ public enum ChartTooltipText {
      - Parameters:
        - readBps: The read rate, in bytes per second.
        - writeBps: The write rate, in bytes per second.
-     - Returns: Two strings: the read, then the write, such as "↓ 2.0 KB/s" then "↑ 0 B/s".
+     - Returns: Two strings: the read, then the write, such as "R 2.0 KB/s" then "W 0 B/s".
      */
     public static func disk(readBps: Double, writeBps: Double) -> [String] {
-        ["↓ \(Format.rate(readBps))", "↑ \(Format.rate(writeBps))"]
+        ["\(DiskMarker.read) \(Format.rate(readBps))", "\(DiskMarker.write) \(Format.rate(writeBps))"]
     }
 
     /**

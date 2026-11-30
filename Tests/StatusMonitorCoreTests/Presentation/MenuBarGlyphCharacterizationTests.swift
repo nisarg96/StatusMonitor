@@ -170,28 +170,28 @@ struct MenuBarGlyphCharacterizationTests {
         #expect(glyphOf(.disk) == nil)
     }
 
-    @Test("disk stacked shows write above read")
+    @Test("disk stacked shows read above write, marked R and W")
     func diskStacked() {
         let snapshot = SystemSnapshot(disk: DiskRates(readBps: 2_000_000, writeBps: 500_000))
         #expect(glyphOf(.disk, snapshot)
-            == .stacked(symbol: "internaldrive", top: "↑ \(Format.rate(500_000))",
-                        bottom: "↓ \(Format.rate(2_000_000))", alert: false))
+            == .stacked(symbol: "internaldrive", top: "R \(Format.rate(2_000_000))",
+                        bottom: "W \(Format.rate(500_000))", alert: false))
     }
 
     @Test("disk sparkline and value styles use read")
     func diskSparklineAndValue() {
         let snapshot = SystemSnapshot(disk: DiskRates(readBps: 2_000_000, writeBps: 500_000))
         #expect(glyphOf(.disk, snapshot, style: .sparkline, history: historyOf(.diskRead, [1, 3]))
-            == .sparkline(symbol: "internaldrive", levels: [1.0 / 3.0, 1.0], value: "↓ \(Format.rate(2_000_000))",
+            == .sparkline(symbol: "internaldrive", levels: [1.0 / 3.0, 1.0], value: "R \(Format.rate(2_000_000))",
                           alert: false))
         #expect(glyphOf(.disk, snapshot, style: .value)
-            == .text(symbol: "internaldrive", value: "↓ \(Format.rate(2_000_000))", alert: false))
+            == .text(symbol: "internaldrive", value: "R \(Format.rate(2_000_000))", alert: false))
     }
 
     @Test("disk alert uses the larger direction")
     func diskAlert() {
         let snapshot = SystemSnapshot(disk: DiskRates(readBps: 2_000_000, writeBps: 500_000))
         #expect(glyphOf(.disk, snapshot, style: .value, alertAbove: 1_000_000)
-            == .text(symbol: "internaldrive", value: "↓ \(Format.rate(2_000_000))", alert: true))
+            == .text(symbol: "internaldrive", value: "R \(Format.rate(2_000_000))", alert: true))
     }
 }

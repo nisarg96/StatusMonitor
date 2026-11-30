@@ -55,10 +55,10 @@ public enum ReadoutBuilder {
 
         if let disk = snapshot.disk {
             rows.append(ReadoutRow(
-                id: "diskRead", collector: .disk, symbol: MetricSymbol.download, label: "Read",
+                id: "diskRead", collector: .disk, symbol: MetricSymbol.diskRead, label: "Read",
                 value: Format.rate(disk.readBps)))
             rows.append(ReadoutRow(
-                id: "diskWrite", collector: .disk, symbol: MetricSymbol.upload, label: "Write",
+                id: "diskWrite", collector: .disk, symbol: MetricSymbol.diskWrite, label: "Write",
                 value: Format.rate(disk.writeBps)))
         }
 

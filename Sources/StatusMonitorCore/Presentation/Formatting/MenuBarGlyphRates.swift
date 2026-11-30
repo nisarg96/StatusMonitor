@@ -43,13 +43,14 @@ enum MenuBarGlyphRates {
         let alert = inputs.isAlert(max(disk.readBps, disk.writeBps))
         switch inputs.style {
         case .stacked, .grouped:
-            return .stacked(symbol: MetricSymbol.disk, top: "↑ \(Format.rate(disk.writeBps))",
-                            bottom: "↓ \(Format.rate(disk.readBps))", alert: alert)
+            return .stacked(symbol: MetricSymbol.disk, top: "\(DiskMarker.read) \(Format.rate(disk.readBps))",
+                            bottom: "\(DiskMarker.write) \(Format.rate(disk.writeBps))", alert: alert)
         case .sparkline:
             return .sparkline(symbol: MetricSymbol.disk, levels: inputs.levels(.diskRead, percentScale: false),
-                              value: "↓ \(Format.rate(disk.readBps))", alert: alert)
+                              value: "\(DiskMarker.read) \(Format.rate(disk.readBps))", alert: alert)
         default:
-            return .text(symbol: MetricSymbol.disk, value: "↓ \(Format.rate(disk.readBps))", alert: alert)
+            return .text(symbol: MetricSymbol.disk, value: "\(DiskMarker.read) \(Format.rate(disk.readBps))",
+                         alert: alert)
         }
     }
 }

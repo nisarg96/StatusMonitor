@@ -35,7 +35,7 @@ struct MenuBarItemDefaultsTests {
         var settings = MetricSettings()
         settings.hiddenMenuBarItems.remove(.disk)
         let title = StatusTitleFormatter.title(for: full, settings: settings)
-        #expect(title.contains("Disk ↓"))
+        #expect(title.contains("Disk R"))
     }
 
     @Test("in memory mode the CPU slot shows RAM, and no duplicate RAM item appears")

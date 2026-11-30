@@ -125,6 +125,10 @@ public enum MetricSymbol {
     public static let upload = "arrow.up.circle"
     /// Disk I/O.
     public static let disk = "internaldrive"
+    /// Disk read, drawn as the letter R so it is not mistaken for the network arrows.
+    public static let diskRead = "r.circle"
+    /// Disk write, drawn as the letter W so it is not mistaken for the network arrows.
+    public static let diskWrite = "w.circle"
     /// Temperature.
     public static let thermal = "thermometer.medium"
     /// Fan speed.
@@ -299,7 +303,8 @@ public enum MenuBarItemFormatter {
             guard let disk = snapshot.disk else { return nil }
             return TitleSegment(
                 symbol: MetricSymbol.disk, plainLabel: "Disk",
-                value: "↓ \(Format.rate(disk.readBps)) ↑ \(Format.rate(disk.writeBps))"
+                value: "\(DiskMarker.read) \(Format.rate(disk.readBps)) "
+                    + "\(DiskMarker.write) \(Format.rate(disk.writeBps))"
             )
         case .battery:
             return batterySegment(snapshot)
