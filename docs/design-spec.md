@@ -20,7 +20,7 @@ Rules for applying this spec:
 - Network: up arrow `#0F7A5F` for upload, down arrow `#B4530F` for download. Sparkline 210×34: upload solid `#14A37F`, download dashed `#E0661A`.
 - Buttons: primary `#1D1D1F` fill with white text, secondary white fill with `#C9CBD0` border, both radius 6.
 - Footer: "Settings…" and "Quit StatusMonitor" text buttons.
-- Sections in order: CPU and memory (CPU %, RAM used of total with bar), GPU, Memory pressure, Disk (Read, Write), Battery (charge with bar, health, cycle count, power source, Low Power Mode, time to full), Thermal (CPU °C), Network (sparkline, today's totals), Memory Clean (Standard, Extreme, Auto Clean with threshold line, last clean result, one-line explanation), Open at login.
+- Sections in order: CPU and memory (CPU %, RAM used of total with bar), GPU, Memory pressure, Disk (Read, Write), Battery (charge with bar, health, cycle count, power source, Low Power Mode, time to full), Thermal (CPU °C), Network (sparkline, today's totals), Memory Clean (Clean, Auto Clean with threshold line, last clean result, one-line explanation), Open at login.
 
 ### Menu bar (per item default styles)
 - Light bar `#ECECEE` with `#1D1D1F` text. Dark bar `#2B2F36` with `#F2F2F4` text. Height 28, radius 6.
@@ -32,7 +32,7 @@ Rules for applying this spec:
 - Sidebar 188 px, `#F3F3F5`. Selected item: `#0F7A5F` fill, white text, radius 6. Items: Menu bar items, General, Memory Clean. "Coming later" group (greyed): Sampling, Alerts, About.
 - Menu bar items list (330 px): drag handle, name and meta line, priority select, show toggle. Footnote explains that Low hides first, then Medium.
 - Detail pane: light and dark preview tiles (36 px tall, radius 8), a Shows row, a Style chip row (Value, Stacked, Bars, Sparkline, Ring, Grouped; selected chip filled `#1D1D1F`), Hide when idle, Warning threshold, Critical threshold, On click.
-- Memory Clean page: explanatory note box `#F2F5F8` with border `#DCE3EA` and text `#24425F`. Administrator approval row with "✓ Installed" pill (`#E3F5EF` / `#0A5A46`). Auto Clean toggle, a threshold slider from 70% to 100% in 5% steps (default 85%), a sentence showing the percentage and free GB (`physicalRAM × (100 − pct) / 100`, one decimal, GiB), tick labels, and a note that the clean waits at least 3 minutes. Two cards: Standard clean and Extreme clean, each with a "Clean now" button and a one-line description. Recent cleans table: Time, Type, Freed.
+- Memory Clean page: explanatory note box `#F2F5F8` with border `#DCE3EA` and text `#24425F`. Administrator approval row with "✓ Installed" pill (`#E3F5EF` / `#0A5A46`). Auto Clean toggle, a threshold slider from 70% to 100% in 5% steps (default 85%), a sentence showing the percentage and free GB (`physicalRAM × (100 − pct) / 100`, one decimal, GiB), tick labels, and a note that the clean waits at least 3 minutes. One Clean card with a "Clean now" button and a one-line description. Recent cleans table: Time, Type, Freed.
 
 ### Alerts (States artboard)
 - Normal: the item's normal fill.
@@ -62,7 +62,7 @@ Status from the code, as of the latest review. This is not a visual comparison w
 Present in the code:
 - Popover: the Memory Clean section, the Network daily totals line, and the Thermal section. The battery rows are present; whether they match the artboard was not checked.
 - Settings window: the sidebar, the greyed "Coming later" group (Sampling, Alerts, About), and light and dark preview tiles.
-- Memory Clean page: the note box, the administrator approval row, the Auto Clean switch, the threshold slider with the free-GB line, the Standard and Extreme cards, and the recent cleans table. The code's default threshold is 85%, as in this spec.
+- Memory Clean page: the note box, the administrator approval row, the Auto Clean switch, the threshold slider with the free-GB line, the Clean card, and the recent cleans table. The code's default threshold is 85%, as in this spec.
 - Alert states: the warning triangle with bold digits, the filled critical memory pressure icon with its triangle and needle states, and the "!" on a critical item.
 - Charts: hover tooltips on the popover charts.
 

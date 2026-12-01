@@ -25,14 +25,19 @@ public enum BoundedProcessRunner {
        - arguments: Command-line arguments.
        - timeout: Seconds to wait before the child is stopped.
        - captureOutput: True to collect combined stdout and stderr. When false, both go to the null device.
-     - Returns: The exit status (-1 if the process could not be launched or was stopped at the deadline),
-       the captured output, and whether the deadline was hit.
+       - stopWhen: Checked every `pollInterval` while the child runs. When it returns true, the child is stopped
+         the same way as at the deadline. Nil means only the deadline stops the child.
+       - pollInterval: Seconds between `stopWhen` checks.
+     - Returns: The exit status (-1 if the process could not be launched or was stopped at the deadline or by
+       `stopWhen`), the captured output, whether the deadline was hit, and whether `stopWhen` stopped it.
      */
     public static func run(
         executable: String,
         arguments: [String],
         timeout: TimeInterval,
-        captureOutput: Bool = false
+        captureOutput: Bool = false,
+        stopWhen: (() -> Bool)? = nil,
+        pollInterval: TimeInterval = 0.25
     ) -> BoundedProcessRunnerResult {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
@@ -49,9 +54,26 @@ public enum BoundedProcessRunner {
         }
         let collector = pipe.map { OutputCollector(handle: $0.fileHandleForReading) }
 
+        let deadline = DispatchTime.now() + timeout
         var timedOut = false
-        if exited.wait(timeout: .now() + timeout) == .timedOut {
-            timedOut = true
+        var stoppedEarly = false
+        while true {
+            let now = DispatchTime.now()
+            if now >= deadline {
+                timedOut = true
+                break
+            }
+            let remaining = Double(deadline.uptimeNanoseconds - now.uptimeNanoseconds) / 1_000_000_000
+            let slice = stopWhen == nil ? remaining : min(pollInterval, remaining)
+            if exited.wait(timeout: .now() + slice) == .success {
+                break
+            }
+            if stopWhen?() == true {
+                stoppedEarly = true
+                break
+            }
+        }
+        if timedOut || stoppedEarly {
             process.terminate()
             if exited.wait(timeout: .now() + killGrace) == .timedOut {
                 kill(process.processIdentifier, SIGKILL)
@@ -60,9 +82,10 @@ public enum BoundedProcessRunner {
         }
         let output = collector?.finish(waiting: drainGrace) ?? ""
         return BoundedProcessRunnerResult(
-            status: timedOut ? -1 : process.terminationStatus,
+            status: timedOut || stoppedEarly ? -1 : process.terminationStatus,
             output: output,
-            timedOut: timedOut
+            timedOut: timedOut,
+            stoppedEarly: stoppedEarly
         )
     }
 }

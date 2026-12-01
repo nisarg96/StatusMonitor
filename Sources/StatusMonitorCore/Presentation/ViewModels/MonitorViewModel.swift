@@ -222,7 +222,10 @@ public final class MonitorViewModel: ObservableObject {
                 physicalMemoryBytes: physicalMemoryBytes,
                 ramThresholdPercent: currentSettings.autoCleanThresholdPercent,
                 cpuMode: currentSettings.cpuMode,
-                networkDirections: networkDirections
+                networkDirections: networkDirections,
+                ramUnit: currentSettings.ramUnit,
+                ramBasis: currentSettings.ramBasis,
+                cpuBasis: currentSettings.cpuBasis
             ) {
                 glyphs[item] = glyph
             }

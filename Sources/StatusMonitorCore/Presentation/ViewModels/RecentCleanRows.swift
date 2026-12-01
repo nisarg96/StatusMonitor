@@ -27,12 +27,11 @@ public enum RecentCleanRows {
 
      - Parameters:
        - preset: The clean preset.
-     - Returns: "Standard" or "Extreme".
+     - Returns: "Clean".
      */
     public static func typeLabel(_ preset: CleanPreset) -> String {
         switch preset {
-        case .standard: return "Standard"
-        case .extreme: return "Extreme"
+        case .memory: return "Clean"
         }
     }
 

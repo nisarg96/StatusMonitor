@@ -2,7 +2,7 @@ import StatusMonitorCore
 import SwiftUI
 
 /**
- The Memory Clean page: the note, the administrator approval, Auto Clean with its threshold, the two clean cards,
+ The Memory Clean page: the note, the administrator approval, Auto Clean with its threshold, the clean card,
  and the recent cleans.
  */
 struct MemoryCleanSettingsPane: View {
@@ -33,7 +33,8 @@ struct MemoryCleanSettingsPane: View {
     }
 
     private var noteBox: some View {
-        Text("Purge releases inactive file cache. It does not free wired memory or stop runaway processes.")
+        Text("The clean purges file cache and briefly applies memory pressure, so macOS compresses or swaps "
+            + "idle app memory. It does not free wired memory or stop runaway processes.")
             .font(.system(size: 12))
             .foregroundStyle(SettingsPalette.noteText)
             .fixedSize(horizontal: false, vertical: true)
@@ -55,7 +56,7 @@ struct MemoryCleanSettingsPane: View {
             ))
             .font(.system(size: 13))
             thresholdSlider
-            Text("Auto Clean runs Standard Clean at that point. It waits at least \(MemoryCleanSummary.cooldownText) "
+            Text("Auto Clean runs the Clean at that point. It waits at least \(MemoryCleanSummary.cooldownText) "
                 + "between cleans.")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)

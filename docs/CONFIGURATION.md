@@ -55,8 +55,6 @@ These are not configurable, and the app has no code for them:
 - Rules, with their thresholds, actions, cooldowns, and scripts.
 - A per-item refresh rate. This was removed by decision.
 - Segment separator and compact mode.
-- Extreme Clean on/off and dry-run.
-- An Auto Clean type (standard or extreme).
 - Memory Hogs and its list size.
 - Auto Clean on Close.
 - Freed-memory notifications.

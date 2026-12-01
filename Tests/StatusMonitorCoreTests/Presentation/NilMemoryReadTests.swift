@@ -94,6 +94,6 @@ struct NilMemoryReadTests {
         rig.monitor.refresh()
         rig.fakes.memory.usedBytes = 95
         rig.monitor.refresh()
-        #expect(rig.purge.purgeCalls == 1)
+        #expect(rig.purge.purgeCalls == 2)
     }
 }

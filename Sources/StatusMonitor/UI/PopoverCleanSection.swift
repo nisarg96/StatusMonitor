@@ -2,7 +2,7 @@ import StatusMonitorCore
 import SwiftUI
 
 /**
- Memory Clean: the Standard and Extreme buttons, the Auto Clean switch, the last clean's result, and what a clean does.
+ Memory Clean: the Clean button, the Auto Clean switch, the last clean's result, and what a clean does.
 
  The buttons are disabled while a clean runs, or when no clean action is wired up.
  */
@@ -25,13 +25,9 @@ struct PopoverCleanSection: View {
     var body: some View {
         PopoverSectionCard(title: "Memory Clean", shown: nil, onToggle: nil) {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Button("Standard clean") { onClean(.standard) }
-                        .buttonStyle(PopoverButtonStyle(prominent: true))
-                    Button("Extreme clean") { onClean(.extreme) }
-                        .buttonStyle(PopoverButtonStyle(prominent: false))
-                }
-                .disabled(!canClean || isCleaning)
+                Button("Clean") { onClean(.memory) }
+                    .buttonStyle(PopoverButtonStyle(prominent: true))
+                    .disabled(!canClean || isCleaning)
 
                 Toggle(isOn: Binding(get: { autoCleanOn }, set: { onAutoClean($0) })) {
                     Text("Auto Clean at \(thresholdPercent)%")
@@ -45,7 +41,8 @@ struct PopoverCleanSection: View {
                         .font(.system(size: 12))
                         .foregroundStyle(PopoverPalette.secondaryText)
                 }
-                Text("Frees inactive file cache only. Memory used by open apps stays as it is.")
+                Text("Purges cache, briefly applies memory pressure so macOS compresses and swaps idle memory, "
+                    + "then purges again. Takes up to about 30 s.")
                     .font(.system(size: 11))
                     .foregroundStyle(PopoverPalette.secondaryText)
             }

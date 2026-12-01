@@ -41,7 +41,7 @@ cd StatusMonitor
 - [README](https://github.com/nisarg96/StatusMonitor/blob/main/README.md): screenshots, quick start, features, and privacy notes
 - [Homebrew install](https://github.com/nisarg96/StatusMonitor/blob/main/docs/HOMEBREW.md): how to check the formula and the pinned source before trusting it, plus update and removal
 - [Configuration](https://github.com/nisarg96/StatusMonitor/blob/main/docs/CONFIGURATION.md): settings and defaults
-- [Memory Clean](https://github.com/nisarg96/StatusMonitor/blob/main/docs/MEMORY_CLEAN.md): Standard, Extreme, and Auto Clean behaviour
+- [Memory Clean](https://github.com/nisarg96/StatusMonitor/blob/main/docs/MEMORY_CLEAN.md): Clean and Auto Clean behaviour
 - [Limitations](https://github.com/nisarg96/StatusMonitor/blob/main/docs/LIMITATIONS.md): known limits and unverified items
 - [Contributing](https://github.com/nisarg96/StatusMonitor/blob/main/CONTRIBUTING.md): architecture, conventions, and tests
 - [Homebrew formula](https://github.com/nisarg96/StatusMonitor/blob/main/HomebrewFormula/statusmonitor.rb)

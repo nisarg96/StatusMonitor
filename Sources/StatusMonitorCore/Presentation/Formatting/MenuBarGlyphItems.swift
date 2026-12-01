@@ -10,18 +10,21 @@ enum MenuBarGlyphItems {
      - Returns: The glyph for the current style.
      */
     static func cpu(_ inputs: MenuBarGlyphInputs) -> MenuBarGlyph? {
-        let value = inputs.snapshot.cpuPercent
-        let alert = inputs.isAlert(value)
+        let used = inputs.snapshot.cpuPercent
+        let alert = inputs.isAlert(used)
+        let shown = inputs.cpuBasis.percent(fromUsed: used)
+        let text = inputs.cpuValueText(used)
         switch inputs.style {
         case .bars:
-            return .bars(symbol: MetricSymbol.cpu, levels: inputs.levels(.cpu, percentScale: true), alert: alert)
+            return .bars(symbol: MetricSymbol.cpu, levels: inputs.shownLevels(.cpu, basis: inputs.cpuBasis),
+                         alert: alert)
         case .sparkline:
-            return .sparkline(symbol: MetricSymbol.cpu, levels: inputs.levels(.cpu, percentScale: true),
-                              value: Format.percent(value), alert: alert)
+            return .sparkline(symbol: MetricSymbol.cpu, levels: inputs.shownLevels(.cpu, basis: inputs.cpuBasis),
+                              value: text, alert: alert)
         case .ring:
-            return .ring(symbol: MetricSymbol.cpu, fraction: value / 100, value: Format.percent(value), alert: alert)
+            return .ring(symbol: MetricSymbol.cpu, fraction: shown / 100, value: text, alert: alert)
         default:
-            return .text(symbol: MetricSymbol.cpu, value: Format.percent(value), alert: alert)
+            return .text(symbol: MetricSymbol.cpu, value: text, alert: alert)
         }
     }
 
@@ -35,14 +38,14 @@ enum MenuBarGlyphItems {
      - Returns: The glyph, or nil until the Mac's physical memory is known.
      */
     static func cpuMemory(_ inputs: MenuBarGlyphInputs) -> MenuBarGlyph? {
-        if inputs.snapshot.memoryUsedBytes == nil {
+        guard let usedBytes = inputs.snapshot.memoryUsedBytes else {
             return .level(symbol: MetricSymbol.cpu, value: ReadoutBuilder.emptyValue, accent: .normal)
         }
         guard let percent = inputs.ramUsedPercent else { return nil }
         let accent = RAMAlertLevel.level(usedPercent: percent, thresholdPercent: inputs.ramThresholdPercent)
         return .level(
             symbol: MetricSymbol.cpu,
-            value: Format.gibOrEmpty(inputs.snapshot.memoryUsedBytes),
+            value: inputs.ramValueText(usedBytes: usedBytes, usedPercent: percent),
             accent: accent
         )
     }
@@ -58,22 +61,22 @@ enum MenuBarGlyphItems {
      - Returns: The glyph for the current style, or nil until the Mac's physical memory is known.
      */
     static func ram(_ inputs: MenuBarGlyphInputs) -> MenuBarGlyph? {
-        if inputs.snapshot.memoryUsedBytes == nil {
+        guard let usedBytes = inputs.snapshot.memoryUsedBytes else {
             return .level(symbol: MetricSymbol.memory, value: ReadoutBuilder.emptyValue, accent: .normal)
         }
         guard let percent = inputs.ramUsedPercent else { return nil }
         let alert = inputs.isAlert(percent)
+        let text = inputs.ramValueText(usedBytes: usedBytes, usedPercent: percent)
         switch inputs.style {
         case .ring:
-            return .ring(symbol: MetricSymbol.memory, fraction: percent / 100,
-                         value: Format.percent(percent), alert: alert)
+            return .ring(symbol: MetricSymbol.memory, fraction: inputs.ramBasis.percent(fromUsed: percent) / 100,
+                         value: inputs.ramPercentText(usedPercent: percent), alert: alert)
         case .sparkline:
-            return .sparkline(symbol: MetricSymbol.memory, levels: inputs.levels(.ram, percentScale: true),
-                              value: Format.gibOrEmpty(inputs.snapshot.memoryUsedBytes), alert: alert)
+            return .sparkline(symbol: MetricSymbol.memory, levels: inputs.shownLevels(.ram, basis: inputs.ramBasis),
+                              value: text, alert: alert)
         default:
             let accent = RAMAlertLevel.level(usedPercent: percent, thresholdPercent: inputs.ramThresholdPercent)
-            return .level(symbol: MetricSymbol.memory, value: Format.gibOrEmpty(inputs.snapshot.memoryUsedBytes),
-                          accent: accent)
+            return .level(symbol: MetricSymbol.memory, value: text, accent: accent)
         }
     }
 

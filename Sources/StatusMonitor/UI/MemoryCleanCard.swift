@@ -3,7 +3,7 @@ import SwiftUI
 
 /// One clean: a title, a one-line description, and a Clean now button when cleaning is connected.
 struct MemoryCleanCard: View {
-    /// The card's heading, such as "Standard clean".
+    /// The card's heading, such as "Clean".
     let title: String
     /// A one-line description of what the clean does.
     let description: String

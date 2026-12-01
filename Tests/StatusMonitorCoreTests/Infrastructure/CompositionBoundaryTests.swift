@@ -6,7 +6,7 @@ import Testing
 struct CompositionBoundaryTests {
     private static let adapterConstructors = [
         "UserDefaultsSettingsRepository(", "LiveMetricSources.make(", "SudoersInstaller(", "SudoersPurgeExecutor(",
-        "MemoryPressureCommand(", "MachAvailableMemorySource(", "FileRemediationLog(",
+        "MachAvailableMemorySource(", "FileRemediationLog(", "MemoryPressureCommand(",
         "UserDefaultsRemediationStore(", "UserDefaultsDailyTrafficStore(", "RunLoopRefreshScheduler(",
         "SMAppLoginItemService(", "SMCThermalSource(", "IOKitBatterySource(", "IOKitGPUSource(",
         "IOKitDiskCounterSource(", "GetIfAddrsInterfaceSource(", "SysctlMemoryPressureSource(",

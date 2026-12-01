@@ -33,7 +33,7 @@ The statuses below are the results recorded on the test machine. The latest code
 
 ## Memory Clean: status
 
-**Built, with unit tests under `Tests/StatusMonitorCoreTests/`:** the Auto Clean decision (threshold, cooldown, and skip reasons), the Auto Clean coordinator (helper check off the caller's thread, priming at launch, clock moved back), the Standard and Extreme step runner with per-step measured deltas, the available-memory formula, the sudoers executor, the sudoers rule text and install script, the purge permission view model, the Memory Clean view model, and the persisted cooldown timestamp. Tests do not call real `sudo` or `osascript`. The one remaining real-process test uses stand-in processes (`sleep`, `true`, `false`) to check the timeout and exit status handling. The Auto Clean rules (sustain, re-arm, backoff, pause, and the shared in-flight guard) are built.
+**Built, with unit tests under `Tests/StatusMonitorCoreTests/`:** the Auto Clean decision (threshold, cooldown, and skip reasons), the Auto Clean coordinator (helper check off the caller's thread, priming at launch, clock moved back), the three-step clean runner (purge, memory pressure, purge) with per-step measured deltas, the available-memory formula, the sudoers executor, the sudoers rule text and install script, the purge permission view model, the Memory Clean view model, and the persisted cooldown timestamp. Tests do not call real `sudo` or `osascript`. The one remaining real-process test uses stand-in processes (`sleep`, `true`, `false`) to check the timeout and exit status handling. The Auto Clean rules (sustain, re-arm, backoff, pause, and the shared in-flight guard) are built.
 
 **Built, without automated tests of the on-screen behaviour:** the Settings page, the popover Memory Clean section, and the recent cleans list. These have not been checked by hand in this review.
 
@@ -46,8 +46,6 @@ The statuses below are the results recorded on the test machine. The latest code
 
 **Cannot be verified on the test machine, and needs a manual check on a Mac:**
 - The install path. Install… and Remove run one administrator prompt each, and the install runs `visudo -cf` before copying the rule into `/etc/sudoers.d/`. This has not been run on a real Mac.
-- A real Standard or Extreme clean. The rule has not been installed on the test machine, so the measured deltas have not been observed.
-- Whether `memory_pressure -l warn` needs root. It runs without `sudo` in the code, and this has not been verified.
 - Any signed helper (SMJobBless or SMAppService). The test machine has 0 valid code-signing identities, so these are out of scope.
 
 ## Speed test

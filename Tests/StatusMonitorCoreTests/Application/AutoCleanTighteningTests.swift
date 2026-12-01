@@ -24,7 +24,8 @@ final class TightenPurge: PrivilegedPurgeExecutor {
     var available = true
     var exitCode: Int32 = 0
     var freedPerPurge: UInt64 = 0
-    /// Runs inside purge(), so a test can start a second clean while the first one is still in flight.
+    /// Runs inside each purge() call, so a test can start a second clean while the first one is still in flight.
+    /// A clean runs purge twice (before and after the memory_pressure step), so this fires twice per clean.
     var onPurge: (() -> Void)?
     private(set) var purgeCalls = 0
     private(set) var availabilityChecks = 0
@@ -134,7 +135,7 @@ struct AutoCleanCoordinatorTighteningTests {
         _ = rig.tick(95)
         rig.advance(30)
         #expect(rig.tick(95) == .clean)
-        #expect(rig.purge.purgeCalls == 1)
+        #expect(rig.purge.purgeCalls == 2)
     }
 
     @Test("a dip below the threshold resets the 30 s timer")
@@ -167,7 +168,7 @@ struct AutoCleanCoordinatorTighteningTests {
         #expect(rig.tick(95) == .skip(reason: .notSustained))
         rig.advance(30)
         #expect(rig.tick(95) == .clean)
-        #expect(rig.purge.purgeCalls == 2)
+        #expect(rig.purge.purgeCalls == 4)
     }
 
     @Test("an ineffective clean doubles the cooldown to 360 s, and a brief dip below the threshold keeps it")
@@ -208,7 +209,7 @@ struct AutoCleanCoordinatorTighteningTests {
         #expect(rig.purge.invalidations == 3)
         let checks = rig.purge.availabilityChecks
         #expect(rig.autoCycle() == .skip(reason: .paused))
-        #expect(rig.purge.purgeCalls == 3)
+        #expect(rig.purge.purgeCalls == 6)
         #expect(rig.purge.availabilityChecks == checks)  // paused: the helper is not re-checked
     }
 
@@ -268,7 +269,7 @@ struct AutoCleanCoordinatorTighteningTests {
         rig.purge.available = true
         rig.advance(60)                              // the re-probe is throttled for 60 s
         #expect(rig.tick(95) == .clean)
-        #expect(rig.purge.purgeCalls == 1)
+        #expect(rig.purge.purgeCalls == 2)
     }
 
     @Test("a manual clean in flight blocks Auto Clean")
@@ -279,10 +280,10 @@ struct AutoCleanCoordinatorTighteningTests {
         rig.advance(30)
         var during: AutoCleanDecision?
         rig.purge.onPurge = { during = rig.tick(95) }
-        let outcome = rig.useCase.clean(.standard, trigger: "manual")
+        let outcome = rig.useCase.clean(.memory, trigger: "manual")
         #expect(outcome.skippedReason == nil)
         #expect(during == .skip(reason: .cleanInProgress))
-        #expect(rig.purge.purgeCalls == 1)
+        #expect(rig.purge.purgeCalls == 2)
     }
 
     @Test("an automatic clean in flight blocks a manual clean")
@@ -294,18 +295,18 @@ struct AutoCleanCoordinatorTighteningTests {
         rig.advance(30)
         #expect(rig.tick(95) == .clean)                              // queued, not yet run
         #expect(rig.tick(95) == .skip(reason: .cleanInProgress))     // a second tick does not queue another
-        let manual = rig.useCase.clean(.standard, trigger: "manual")
+        let manual = rig.useCase.clean(.memory, trigger: "manual")
         #expect(manual.skippedReason == "a clean is already running")
         #expect(rig.purge.purgeCalls == 0)
         rig.deferred.drain()
-        #expect(rig.purge.purgeCalls == 1)
+        #expect(rig.purge.purgeCalls == 2)
     }
 
     @Test("a manual clean disarms Auto Clean and starts the cooldown")
     func manualCleanStartsCooldownAndDisarms() {
         let rig = TightenRig()
         rig.coordinator.primeAvailability()
-        _ = rig.useCase.clean(.standard, trigger: "manual")
+        _ = rig.useCase.clean(.memory, trigger: "manual")
         #expect(rig.clock.storedLastClean == 1_000)
         #expect(rig.tick(95) == .skip(reason: .waitingForRearm))
         rig.advance(50)
@@ -316,7 +317,7 @@ struct AutoCleanCoordinatorTighteningTests {
         #expect(rig.tick(95) == .skip(reason: .cooldown))
         rig.advance(99)                                              // 1180
         #expect(rig.tick(95) == .clean)
-        #expect(rig.purge.purgeCalls == 2)
+        #expect(rig.purge.purgeCalls == 4)
     }
 
     @Test("a manual failure does not change the failure count or the backoff")
@@ -324,7 +325,7 @@ struct AutoCleanCoordinatorTighteningTests {
         let rig = TightenRig()
         rig.coordinator.primeAvailability()
         rig.purge.exitCode = 1
-        _ = rig.useCase.clean(.standard, trigger: "manual")
+        _ = rig.useCase.clean(.memory, trigger: "manual")
         #expect(rig.coordinator.cooldownSeconds == 180)
         #expect(rig.autoCycle() == .clean)              // automatic failure 1
         #expect(rig.autoCycle() == .clean)              // automatic failure 2

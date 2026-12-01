@@ -1,9 +1,8 @@
 import Foundation
 
 /**
- Runs Standard and Extreme Clean.
-
- Each step is measured and logged, so reported deltas are real measurements.
+ Runs the memory clean: purge, memory_pressure -l warn, then a second purge. Each step is measured and logged, so
+ reported deltas are real measurements.
 
  One instance is shared by Auto Clean and the Clean now buttons. Its clean slot allows one clean at a time: a clean
  that starts while another runs returns a skipped outcome.
@@ -138,19 +137,17 @@ public final class MemoryCleanUseCase {
     }
 
     /**
-     Runs the steps of a preset in order, measuring each one.
+     Runs the steps of the clean in order, measuring each one.
 
-     Standard purges inactive file-backed memory. It does not free wired memory or stop runaway processes. Extreme runs
-     purge, then `memory_pressure -l warn`, then a second purge.
+     The purges free inactive file-backed memory. The memory_pressure step applies real allocation, so macOS
+     compresses or swaps idle memory. The clean does not free wired memory or stop runaway processes.
 
-     - Parameter preset: The preset whose steps to run.
+     - Parameter preset: The clean to run.
      - Returns: The measured steps, in order.
      */
     private func executeSteps(_ preset: CleanPreset) -> [CleanStep] {
         switch preset {
-        case .standard:
-            return [measured(name: "purge") { purge.purge() }]
-        case .extreme:
+        case .memory:
             return [
                 measured(name: "purge") { purge.purge() },
                 measured(name: "memory_pressure -l warn") { pressure.run() },

@@ -3,7 +3,7 @@ import Foundation
 /**
  Runs Auto Clean on each refresh.
 
- It asks the pure decision whether to clean, then runs the Standard Clean in the background. The clean slot lives in the
+ It asks the pure decision whether to clean, then runs the Clean in the background. The clean slot lives in the
  shared `MemoryCleanUseCase`, so a manual clean and an automatic one never overlap.
 
  The state here (sustain timer, re-arm, cooldown, failures, pause) is in memory and touched only on the main thread. It
@@ -227,7 +227,7 @@ public final class AutoCleanCoordinator {
         armed = false
         let cleanUseCase = clean
         runner({ [weak self] in
-            let outcome = cleanUseCase.clean(.standard, trigger: Self.trigger)
+            let outcome = cleanUseCase.clean(.memory, trigger: Self.trigger)
             self?.storePendingOutcome(outcome)
         }, { [weak self] in
             guard let self else { return }
@@ -242,9 +242,9 @@ public final class AutoCleanCoordinator {
     /**
      Applies one finished automatic clean.
 
-     A success resets the failure count and sets the backoff from the freed memory. A failed purge (non-zero exit, or a
-     timeout, which reports -1) counts toward the pause and drops the helper cache. The probe time is kept, so the
-     60 second re-probe throttle still applies.
+     A success resets the failure count and sets the backoff from the freed memory. A failed first purge
+     (non-zero exit, or a timeout, which reports -1) counts toward the pause and drops the helper cache. The probe
+     time is kept, so the 60 second re-probe throttle still applies.
 
      A skipped outcome ran nothing, so there is nothing to disarm for and the coordinator stays armed. The helper was
      missing when the clean ran, so the coordinator's own flag is stale. It is dropped here, and the next tick re-probes

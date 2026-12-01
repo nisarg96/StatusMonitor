@@ -10,6 +10,9 @@ public final class UserDefaultsSettingsRepository: SettingsRepository {
     enum Key {
         static let showCPU = "showCPU"
         static let cpuMode = "cpuMode"
+        static let ramUnit = "ramUnit"
+        static let cpuBasis = "cpuBasis"
+        static let ramBasis = "ramBasis"
         static let showNetwork = "showNetwork"
         static let showDownload = "showDownload"
         static let showUpload = "showUpload"
@@ -70,6 +73,9 @@ public final class UserDefaultsSettingsRepository: SettingsRepository {
         return MetricSettings(
             showCPU: defaults.object(forKey: Key.showCPU) as? Bool ?? true,
             cpuMode: CPUDisplayMode(rawValue: defaults.string(forKey: Key.cpuMode) ?? "") ?? .percent,
+            ramUnit: RAMDisplayUnit(rawValue: defaults.string(forKey: Key.ramUnit) ?? "") ?? .gigabytes,
+            cpuBasis: UsageBasis(rawValue: defaults.string(forKey: Key.cpuBasis) ?? "") ?? .used,
+            ramBasis: UsageBasis(rawValue: defaults.string(forKey: Key.ramBasis) ?? "") ?? .used,
             showNetwork: defaults.object(forKey: Key.showNetwork) as? Bool ?? true,
             showDownload: defaults.object(forKey: Key.showDownload) as? Bool ?? true,
             showUpload: defaults.object(forKey: Key.showUpload) as? Bool ?? true,
@@ -97,6 +103,9 @@ public final class UserDefaultsSettingsRepository: SettingsRepository {
     public func save(_ settings: MetricSettings) {
         defaults.set(settings.showCPU, forKey: Key.showCPU)
         defaults.set(settings.cpuMode.rawValue, forKey: Key.cpuMode)
+        defaults.set(settings.ramUnit.rawValue, forKey: Key.ramUnit)
+        defaults.set(settings.cpuBasis.rawValue, forKey: Key.cpuBasis)
+        defaults.set(settings.ramBasis.rawValue, forKey: Key.ramBasis)
         defaults.set(settings.showNetwork, forKey: Key.showNetwork)
         defaults.set(settings.showDownload, forKey: Key.showDownload)
         defaults.set(settings.showUpload, forKey: Key.showUpload)
