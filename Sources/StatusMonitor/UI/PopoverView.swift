@@ -115,6 +115,10 @@ struct PopoverView: View {
                     ramAccent: rows.first { $0.id == "ram" }?.accent,
                     physicalBytes: monitor.physicalMemoryBytes,
                     history: monitor.timedHistories[.cpu] ?? TimedSampleHistory(),
+                    quickClean: memoryClean,
+                    ramUnit: metrics.ramUnit,
+                    ramBasis: metrics.ramBasis,
+                    cpuBasis: metrics.cpuBasis,
                     onToggle: { settings.setShowCPU($0) }
                 )
             } else {

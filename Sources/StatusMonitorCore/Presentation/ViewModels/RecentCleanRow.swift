@@ -4,7 +4,7 @@ import Foundation
 public struct RecentCleanRow: Equatable, Sendable {
     /// The formatted time the clean ran.
     public let time: String
-    /// The preset name, such as "Standard".
+    /// The preset name, such as "Clean".
     public let type: String
     /// The formatted memory freed, or a dash when the clean was skipped or not measured.
     public let freed: String

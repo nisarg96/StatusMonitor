@@ -198,4 +198,28 @@ struct SettingsItemBindings {
             set: { settings.setCPUMode($0) }
         )
     }
+
+    /// Returns a binding to the unit of the popover's RAM row: GB or percent.
+    func ramUnit() -> Binding<RAMDisplayUnit> {
+        Binding(
+            get: { settings.settings.ramUnit },
+            set: { settings.setRAMUnit($0) }
+        )
+    }
+
+    /// Returns a binding to whether the popover's RAM row and bar show used or free memory.
+    func ramBasis() -> Binding<UsageBasis> {
+        Binding(
+            get: { settings.settings.ramBasis },
+            set: { settings.setRAMBasis($0) }
+        )
+    }
+
+    /// Returns a binding to whether the CPU row and bar show used or free CPU.
+    func cpuBasis() -> Binding<UsageBasis> {
+        Binding(
+            get: { settings.settings.cpuBasis },
+            set: { settings.setCPUBasis($0) }
+        )
+    }
 }

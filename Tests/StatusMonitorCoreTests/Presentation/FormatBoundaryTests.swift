@@ -84,7 +84,7 @@ struct RecentCleanRowsRoundingTests {
         let step = CleanStep(
             name: "purge", exitCode: 0, availableBeforeBytes: 0,
             availableAfterBytes: UInt64(freedMiB * 1_048_576))
-        return CleanOutcome(preset: .standard, trigger: "manual", skippedReason: nil, steps: [step])
+        return CleanOutcome(preset: .memory, trigger: "manual", skippedReason: nil, steps: [step])
     }
 
     @Test("1023.6 MiB shows as 1.0 GB, not 1024 MB")
@@ -99,7 +99,7 @@ struct RecentCleanRowsRoundingTests {
 
     @Test("a skipped clean has no freed amount")
     func skippedHasNoBytes() {
-        let skipped = CleanOutcome(preset: .standard, trigger: "auto", skippedReason: "busy", steps: [])
+        let skipped = CleanOutcome(preset: .memory, trigger: "auto", skippedReason: "busy", steps: [])
         #expect(RecentCleanRows.freedBytes(skipped) == nil)
         #expect(RecentCleanRows.freedLabel(skipped) == "—")
     }

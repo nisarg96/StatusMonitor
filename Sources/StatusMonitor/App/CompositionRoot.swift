@@ -77,7 +77,7 @@ final class CompositionRoot {
     /**
      Wires the view models, adapters and background work for the app or for a snapshot.
 
-     Auto Clean runs the same Standard Clean that the user can press, triggered by the threshold. One executor is
+     Auto Clean runs the same Clean that the user can press, triggered by the threshold. One executor is
      shared by Auto Clean and the installer, so an install is seen at once through their common availability cache.
 
      In snapshot mode no Auto Clean coordinator is built, so a refresh cannot start a clean. The purge runner also does
@@ -102,7 +102,7 @@ final class CompositionRoot {
         let remediationStore = UserDefaultsRemediationStore(defaults: defaults)
         let cleanUseCase = MemoryCleanUseCase(
             purge: purgeExecutor,
-            pressure: MemoryPressureCommand(),
+            pressure: MemoryPressureCommand(level: SysctlMemoryPressureSource()),
             memory: MachAvailableMemorySource(),
             log: FileRemediationLog(),
             recordClean: { remediationStore.lastCleanAt = $0 }

@@ -36,7 +36,7 @@ The popover is a column of cards, in this order: CPU and memory, GPU, memory pre
 - **CPU and memory:** CPU load and used RAM, with a history chart.
 - **Battery:** charge, with a bar, and the other readings. Each reading can be turned off in Settings (see General below).
 - **Network:** upload and download speed, a sparkline, and today's totals. The sparkline and history charts show the value and time under the pointer.
-- **Memory Clean:** a Standard clean button, an Extreme clean button, an Auto Clean switch with its threshold, the result of the last clean, and the line "Frees inactive file cache only. Memory used by open apps stays as it is."
+- **Memory Clean:** a Clean button, an Auto Clean switch with its threshold, the result of the last clean, and a line saying the clean purges cache and briefly applies memory pressure, so macOS compresses and swaps idle memory.
 - **Open at login:** a switch.
 
 The footer has **Settings…** and **Quit StatusMonitor**. A gear icon in the header also opens Settings.
@@ -55,19 +55,18 @@ A separate window holds all configuration, so the popover stays short. The windo
   - **Show card in the popover**, for metrics that have a card;
   - a history chart with summary figures.
 - **General:** Theme (System, Light, or Dark), Open at login, Battery details (eight switches: charge row, watts, battery % in the menu bar, health, cycle count, power state, Low Power Mode, time remaining), and Network (include loopback, and a list of interfaces to count, blank for all).
-- **Memory Clean:** a note on what purge does, the administrator approval (an "Installed" pill with **Remove**, or **Install…**), the Auto Clean switch, a threshold slider from 70% to 100% in 5% steps with a line giving the free memory in GB, the Standard clean and Extreme clean cards with **Clean now** buttons, and a list of recent cleans with their time, type, and memory freed.
+- **Memory Clean:** a note on what purge does, the administrator approval (an "Installed" pill with **Remove**, or **Install…**), the Auto Clean switch, a threshold slider from 70% to 100% in 5% steps with a line giving the free memory in GB, the Clean card with its **Clean now** button, and a list of recent cleans with their time, type, and memory freed.
 - **Coming later** (greyed out, not selectable): Sampling, Alerts, About.
 
 ### 4. Memory Clean
 
 Memory Clean frees inactive file cache by running macOS's `purge` command. It needs a one-time administrator approval, given in Settings > Memory Clean.
 
-- **Standard clean:** one purge.
-- **Extreme clean:** purge, then `memory_pressure -l warn`, then a second purge. Each step is measured.
-- **Auto Clean:** runs a Standard clean when used RAM reaches the threshold. Used RAM must stay at or above the threshold for 30 s first. It waits at least 3 minutes between cleans, and up to 30 minutes after cleans that free little. Three failed cleans in a row pause it. See `MEMORY_CLEAN.md`.
+- **Clean:** purge, memory pressure, second purge, each measured before and after.
+- **Auto Clean:** runs a Clean when used RAM reaches the threshold. Used RAM must stay at or above the threshold for 30 s first. It waits at least 3 minutes between cleans, and up to 30 minutes after cleans that free little. Three failed cleans in a row pause it. See `MEMORY_CLEAN.md`.
 - Every clean is written to a log file, with the memory it freed.
 
-The design must make clear that this frees inactive file cache only. It does not free memory held by running apps. The Auto Clean trigger uses used RAM, which does not count file cache, so a clean will often leave the used RAM figure about where it was.
+The design must make clear what the clean does. The two purges free inactive file cache. The memory pressure step makes macOS compress or swap idle app memory, and the clean takes up to about 30 seconds. It does not free wired memory or stop runaway processes. The Auto Clean trigger uses used RAM, which does not count file cache, so a clean will often leave the used RAM figure about where it was.
 
 ## Display styles (for the status bar)
 
@@ -115,4 +114,4 @@ The accent colour in the code is green-teal. The popover uses `#0F7A5F` in light
 
 - Whether per-core CPU bars are possible. The app reads overall CPU only.
 - How the menu bar should hide items when it is full. The priority settings exist, but hiding is not built.
-- Final names for the Memory Clean actions. The current labels are "Standard clean", "Extreme clean", and "Clean now".
+- Final names for the Memory Clean actions. The current labels are "Clean" and "Quick clean".

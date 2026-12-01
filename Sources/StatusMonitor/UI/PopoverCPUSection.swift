@@ -17,25 +17,48 @@ struct PopoverCPUSection: View {
     let physicalBytes: UInt64
     /// The CPU history charted by the hover chart.
     let history: TimedSampleHistory
+    /// Memory Clean. When set, the card shows a Quick clean button that runs the clean. Nil hides it.
+    let quickClean: MemoryCleanViewModel?
+    /// The unit of the RAM row: GB, or a percentage of physical RAM.
+    let ramUnit: RAMDisplayUnit
+    /// Whether the RAM row and its bar show used or free memory.
+    let ramBasis: UsageBasis
+    /// Whether the CPU row and its bar show used or free CPU.
+    let cpuBasis: UsageBasis
     /// Called with the new visibility when the section's checkbox changes.
     let onToggle: (Bool) -> Void
+
+    /// The CPU value text for the basis: "12%" or "88% free".
+    private var cpuText: String {
+        Format.percent(cpuBasis.percent(fromUsed: snapshot.cpuPercent)) + (cpuBasis == .free ? " free" : "")
+    }
+
+    /// The bytes the RAM bar and text measure: used memory, or physical RAM minus used memory when showing free.
+    private func shownBytes(_ usedBytes: UInt64) -> UInt64 {
+        ramBasis == .used ? usedBytes : physicalBytes - min(usedBytes, physicalBytes)
+    }
 
     var body: some View {
         PopoverSectionCard(title: "CPU and memory", shown: settings.showCPU, onToggle: onToggle) {
             VStack(alignment: .leading, spacing: 8) {
-                PopoverValueRow(label: "CPU", value: Format.percent(snapshot.cpuPercent))
-                PopoverBar(fraction: BarFraction.percent(snapshot.cpuPercent))
+                PopoverValueRow(label: "CPU", value: cpuText)
+                PopoverBar(fraction: BarFraction.percent(cpuBasis.percent(fromUsed: snapshot.cpuPercent)))
                 if let usedBytes = snapshot.memoryUsedBytes,
-                   let ramText = RAMReadoutText.text(usedBytes: usedBytes, physicalBytes: physicalBytes) {
+                   let ramText = RAMReadoutText.text(
+                       usedBytes: usedBytes, physicalBytes: physicalBytes, unit: ramUnit, basis: ramBasis
+                   ) {
                     PopoverValueRow(
                         label: "RAM",
                         value: ramText,
                         accent: PopoverPalette.color(for: ramAccent)
                     )
                     PopoverBar(
-                        fraction: BarFraction.ratio(used: usedBytes, total: physicalBytes),
+                        fraction: BarFraction.ratio(used: shownBytes(usedBytes), total: physicalBytes),
                         fill: PopoverPalette.color(for: ramAccent)
                     )
+                    if let quickClean {
+                        PopoverQuickCleanButton(clean: quickClean)
+                    }
                 } else if snapshot.memoryUsedBytes == nil, physicalBytes > 0 {
                     PopoverValueRow(label: "RAM", value: ReadoutBuilder.emptyValue)
                 }
@@ -50,6 +73,34 @@ struct PopoverCPUSection: View {
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ Quick clean: runs the clean from the CPU card. It observes the clean view model, so it disables while a
+ clean runs. While a clean runs it shows an animated spinner, because the clean reports no progress fraction.
+ */
+struct PopoverQuickCleanButton: View {
+    /// The clean view model that runs the clean and reports whether one is running.
+    @ObservedObject var clean: MemoryCleanViewModel
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Spacer()
+            if clean.isCleaning {
+                ProgressView()
+                    .progressViewStyle(.circular)
+                    .controlSize(.small)
+                Text("Cleaning…")
+                    .font(.system(size: 12))
+                    .foregroundStyle(PopoverPalette.secondaryText)
+            }
+            Button("Quick clean") { clean.clean(.memory) }
+                .buttonStyle(PopoverButtonStyle(prominent: false))
+                .disabled(clean.isCleaning)
+                .accessibilityLabel("Quick clean memory")
+                .help("Runs the memory clean: purge, memory pressure, purge. Takes up to about 30 s.")
         }
     }
 }

@@ -16,10 +16,10 @@ struct MemoryCleanViewModelTests {
     func recordsNewestFirst() {
         var clock = Date(timeIntervalSince1970: 1)
         let model = MemoryCleanViewModel(clean: { self.outcome($0) }, now: { clock }, runner: inline)
-        model.clean(.standard)
+        model.clean(.memory)
         clock = Date(timeIntervalSince1970: 2)
-        model.clean(.extreme)
-        #expect(model.recent.map(\.outcome.preset) == [.extreme, .standard])
+        model.clean(.memory)
+        #expect(model.recent.map(\.outcome.preset) == [.memory, .memory])
         #expect(model.recent.first?.date == Date(timeIntervalSince1970: 2))
         #expect(model.isCleaning == false)
     }
@@ -31,7 +31,7 @@ struct MemoryCleanViewModelTests {
         let total = MemoryCleanViewModel.maxRecent + 3
         for index in 0..<total {
             clock = Date(timeIntervalSince1970: Double(index))
-            model.clean(.standard)
+            model.clean(.memory)
         }
         #expect(model.recent.count == MemoryCleanViewModel.maxRecent)
         #expect(model.recent.first?.date == Date(timeIntervalSince1970: Double(total - 1)))
@@ -46,9 +46,9 @@ struct MemoryCleanViewModelTests {
             pending = { done(work()) }
         }
         let model = MemoryCleanViewModel(clean: { preset in calls += 1; return self.outcome(preset) }, runner: deferred)
-        model.clean(.standard)
+        model.clean(.memory)
         #expect(model.isCleaning)
-        model.clean(.extreme)
+        model.clean(.memory)
         pending?()
         #expect(calls == 1)
         #expect(model.isCleaning == false)

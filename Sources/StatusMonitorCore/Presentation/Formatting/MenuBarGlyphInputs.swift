@@ -16,9 +16,42 @@ struct MenuBarGlyphInputs: Sendable {
     let cpuMode: CPUDisplayMode
     /// The network directions that are shown. The network item draws only these.
     let networkDirections: [NetworkDirection]
+    /// The unit of the RAM value: GB, or a percentage.
+    var ramUnit: RAMDisplayUnit = .gigabytes
+    /// Whether the RAM value shows used or free memory.
+    var ramBasis: UsageBasis = .used
+    /// Whether the CPU value shows used or free CPU.
+    var cpuBasis: UsageBasis = .used
 
     /// The item's display style.
     var style: MenuBarItemStyle { config.style }
+
+    /// The percent series, flipped to the free share when the basis is free, for the bar and sparkline levels.
+    func shownLevels(_ series: HistorySeries, basis: UsageBasis) -> [Double] {
+        let values = levels(series, percentScale: true)
+        return basis == .used ? values : values.map { 1 - $0 }
+    }
+
+    /// The CPU value text for the basis, without a "free" label: "12%" or "88%".
+    func cpuValueText(_ cpuPercent: Double) -> String {
+        Format.percent(cpuBasis.percent(fromUsed: cpuPercent))
+    }
+
+    /// The RAM value text in percent for the basis, without a "free" label: "56%" or "44%".
+    func ramPercentText(usedPercent: Double) -> String {
+        Format.percent(ramBasis.percent(fromUsed: usedPercent))
+    }
+
+    /// The RAM value text for the unit and basis, without a "free" label: "9.0 GB", "7.0 GB", "56%" or "44%".
+    func ramValueText(usedBytes: UInt64, usedPercent: Double) -> String {
+        switch ramUnit {
+        case .gigabytes:
+            let shown = ramBasis == .used ? usedBytes : physicalMemoryBytes - min(usedBytes, physicalMemoryBytes)
+            return Format.gib(shown)
+        case .percent:
+            return ramPercentText(usedPercent: usedPercent)
+        }
+    }
 
     /**
      Returns whether a value is above the item's alert threshold.

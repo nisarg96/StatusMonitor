@@ -50,7 +50,7 @@ For a debug build, run `CONFIG=debug ./compile.sh`. To quit, open the popover an
 - **Popover with live details.** One card per metric your Mac supports: CPU and memory, GPU, memory pressure, disk I/O, battery, network, and temperature and fans. The CPU and Network cards have a switch that shows the item in the menu bar. The other cards have a switch that turns the metric on or off, which collapses the card and removes the item from the menu bar. Hiding an item in Settings leaves its card in place.
 - **Speed test** on demand: press Run to measure download and upload in Mbit/s, latency and jitter. Nothing runs on its own. Packet loss is not measured yet.
 - **Battery details** on request: charge, health, cycle count, power source, Low Power Mode, and time remaining.
-- **Memory Clean** frees inactive memory using macOS's built-in `purge` command. It can run a Standard Clean or an Extreme Clean, and an **Auto Clean** can run it when used RAM passes a threshold you set.
+- **Memory Clean** frees inactive memory using macOS's built-in `purge` command. One Clean (also the CPU card's Quick clean), and an **Auto Clean** can run it when used RAM passes a threshold you set.
 - **Settings window** for the menu bar layout, General options, and Memory Clean.
 - **Open at login** from the General settings.
 - **Light and dark mode** support, following the system appearance.

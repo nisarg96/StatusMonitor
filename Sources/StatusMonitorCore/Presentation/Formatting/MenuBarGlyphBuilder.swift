@@ -27,7 +27,10 @@ public enum MenuBarGlyphBuilder {
         physicalMemoryBytes: UInt64,
         ramThresholdPercent: Int = AutoCleanThreshold.defaultPercent,
         cpuMode: CPUDisplayMode = .percent,
-        networkDirections: [NetworkDirection] = NetworkDirection.allCases
+        networkDirections: [NetworkDirection] = NetworkDirection.allCases,
+        ramUnit: RAMDisplayUnit = .gigabytes,
+        ramBasis: UsageBasis = .used,
+        cpuBasis: UsageBasis = .used
     ) -> MenuBarGlyph? {
         guard snapshot.isSampled else { return nil }
         let inputs = MenuBarGlyphInputs(
@@ -37,7 +40,10 @@ public enum MenuBarGlyphBuilder {
             physicalMemoryBytes: physicalMemoryBytes,
             ramThresholdPercent: ramThresholdPercent,
             cpuMode: cpuMode,
-            networkDirections: networkDirections
+            networkDirections: networkDirections,
+            ramUnit: ramUnit,
+            ramBasis: ramBasis,
+            cpuBasis: cpuBasis
         )
         let slot = MenuBarGlyphTable.slot(for: item, cpuMode: cpuMode)
         return MenuBarGlyphTable.renderers[slot]?(inputs)

@@ -7,16 +7,16 @@ Modelled on FIPLAB's Memory Clean 2/3, with the safety rails in the spec.
 Checked against the code in this review.
 
 **Built:**
-- The Standard and Extreme clean steps. Each step measures available memory before and after, and logs its exit code.
+- The Clean step. Each step measures available memory before and after, and logs its exit code.
 - The sudoers executor (`SudoersPurgeExecutor`), the rule installer and remover (`SudoersInstaller`), and the rule text (`SudoersRule`).
 - The Auto Clean decision (`AutoCleanDecision`) and the Auto Clean scheduler (`AutoCleanCoordinator`). The scheduler runs on every refresh of the monitor.
 - The cooldown timestamp, stored as `remediation.lastCleanAt` in UserDefaults.
-- The Settings page, Settings > Memory Clean: the administrator approval row with **Install…** and **Remove**, the Auto Clean switch, the threshold slider (70% to 100% in 5-point steps), the Standard and Extreme cards with **Clean now** buttons, and the recent cleans list.
-- The popover Memory Clean section: Standard clean and Extreme clean buttons, and an Auto Clean switch.
+- The Settings page, Settings > Memory Clean: the administrator approval row with **Install…** and **Remove**, the Auto Clean switch, the threshold slider (70% to 100% in 5-point steps), the Clean card with its **Clean now** button, and the recent cleans list.
+- The popover Memory Clean section: Clean button, and an Auto Clean switch.
 
 **Not built:** Memory Hogs and Auto Clean on Close.
 
-**Not verified on a real Mac:** the install path (the administrator prompt, the `visudo` check, and the `install` step), a real Standard or Extreme clean, and whether `memory_pressure -l warn` needs root. See `LIMITATIONS.md`.
+**Not verified on a real Mac:** the install path (the administrator prompt, the `visudo` check, and the `install` step), and a real clean. See `LIMITATIONS.md`.
 
 ## Privilege mechanism
 
@@ -49,12 +49,7 @@ Installing a broken sudoers file can break `sudo` for the whole system, so the `
 
 | Clean | Steps (each measured and logged) |
 |---|---|
-| Standard | `sudo -n /usr/sbin/purge` |
-| Extreme | `sudo -n /usr/sbin/purge` → `memory_pressure -l warn` → `sudo -n /usr/sbin/purge` (second pass) |
-
-Extreme Clean reports the *measured* available-memory delta for each step. It does not assert a fixed GB figure.
-
-The middle step runs `/usr/bin/memory_pressure -l warn` directly, without `sudo`, and it is not covered by the sudoers rule. Whether that command needs root has not been verified. If it does, the step fails, and its exit code appears in the log.
+| Clean | `sudo -n /usr/sbin/purge` -> `memory_pressure -l warn` (no sudo; stopped 2 s after the kernel reaches warning, 30 s cap; logged exit=0) -> `sudo -n /usr/sbin/purge` (second pass) |
 
 ## Memory measures
 
@@ -100,6 +95,8 @@ The trigger uses used RAM, which does not include file-backed cache. `purge` rel
 - The recent cleans list in Settings keeps the last 10 cleans in memory. It is empty after a relaunch.
 - An "Open Log" button is not built.
 
-## Known limitation: what purge frees
+## Known limitation: what the clean frees
 
-`purge` flushes the disk cache and frees **inactive file-backed memory only**. It does **not** free wired memory, and it does not stop a runaway process. The UI names the actions "Standard clean" and "Extreme clean". The Settings page and the popover both state that the clean frees inactive file cache only, and that memory used by open apps stays as it is.
+The clean runs two `purge` passes around one `memory_pressure -l warn` step. `purge` flushes the disk cache and frees **inactive file-backed memory only**. It does **not** free wired memory, and it does not stop a runaway process.
+
+`memory_pressure -l warn` makes a real allocation, so macOS compresses or swaps idle app memory. The tool never exits on its own, so the app stops it 2 seconds after the kernel level first reaches warning, or at a 30-second cap. A clean therefore takes up to about 30 seconds. During a clean the memory pressure item shows Warning. The Settings page and the popover both say that the clean purges file cache and briefly applies memory pressure. Wired memory and runaway processes are not affected.

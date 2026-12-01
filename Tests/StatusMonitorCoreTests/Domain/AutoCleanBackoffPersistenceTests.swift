@@ -92,7 +92,7 @@ struct AutoCleanBackoffPersistenceTests {
         #expect(rig.coordinator.cooldownSeconds == 1_800)
         #expect(cleanCycle(rig) == .clean)
         #expect(rig.coordinator.cooldownSeconds == 1_800)
-        #expect(rig.purge.purgeCalls == 5)
+        #expect(rig.purge.purgeCalls == 10)
     }
 
     @Test("RAM rising back above the threshold before 10 minutes restarts the 10-minute timer")

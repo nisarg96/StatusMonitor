@@ -79,6 +79,12 @@ public final class SettingsViewModel: ObservableObject {
     public func setShowCPU(_ value: Bool) { update { $0.showCPU = value } }
     /// Sets whether the CPU item shows CPU percent or used RAM in GB.
     public func setCPUMode(_ value: CPUDisplayMode) { update { $0.cpuMode = value } }
+    /// Sets the unit of the popover's RAM row: GB, or a percentage.
+    public func setRAMUnit(_ value: RAMDisplayUnit) { update { $0.ramUnit = value } }
+    /// Sets whether the RAM value shows used or free memory.
+    public func setRAMBasis(_ value: UsageBasis) { update { $0.ramBasis = value } }
+    /// Sets whether the CPU value shows used or free CPU.
+    public func setCPUBasis(_ value: UsageBasis) { update { $0.cpuBasis = value } }
     /// Shows or hides the network readout.
     public func setShowNetwork(_ value: Bool) { update { $0.showNetwork = value } }
     /// Shows or hides the download rate on the network item and card.

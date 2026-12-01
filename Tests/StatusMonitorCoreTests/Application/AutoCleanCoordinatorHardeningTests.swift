@@ -63,7 +63,7 @@ struct AutoCleanCoordinatorHardeningTests {
         clock.epoch = 900 + AutoCleanDecision.cooldownSeconds
         mono.advance(seconds: 1)
         #expect(coordinator.tick(usedPercent: 95, settings: Self.settings) == .clean)
-        #expect(purge.purgeCalls == 1)
+        #expect(purge.purgeCalls == 2)
     }
 
     @Test("the availability check never runs on the caller's thread during a tick")
@@ -99,7 +99,7 @@ struct AutoCleanCoordinatorHardeningTests {
         mono.advance(seconds: 30)
         #expect(coordinator.tick(usedPercent: 95, settings: Self.settings) == .clean)
         deferred.drain()
-        #expect(purge.purgeCalls == 1)
+        #expect(purge.purgeCalls == 2)
     }
 
     @Test("a skipped clean does not bypass the re-probe throttle")

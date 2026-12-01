@@ -30,6 +30,28 @@ struct SettingsItemDetail: View {
                         .pickerStyle(.segmented)
                         .labelsHidden()
                     }
+                    SettingsGroup(title: "CPU in card and bar") {
+                        Picker("Shows", selection: bindings.cpuBasis()) {
+                            Text("Used").tag(UsageBasis.used)
+                            Text("Free").tag(UsageBasis.free)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                    }
+                    SettingsGroup(title: "RAM in card and bar") {
+                        Picker("Unit", selection: bindings.ramUnit()) {
+                            Text("GB").tag(RAMDisplayUnit.gigabytes)
+                            Text("%").tag(RAMDisplayUnit.percent)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        Picker("Shows", selection: bindings.ramBasis()) {
+                            Text("Used").tag(UsageBasis.used)
+                            Text("Free").tag(UsageBasis.free)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                    }
                 }
                 if item == .network {
                     SettingsGroup(title: "Shows") {
@@ -68,7 +90,11 @@ struct SettingsItemDetail: View {
             config: config,
             history: monitor.histories,
             physicalMemoryBytes: monitor.physicalMemoryBytes,
-            networkDirections: NetworkDirection.shown(in: settings.settings)
+            cpuMode: settings.settings.cpuMode,
+            networkDirections: NetworkDirection.shown(in: settings.settings),
+            ramUnit: settings.settings.ramUnit,
+            ramBasis: settings.settings.ramBasis,
+            cpuBasis: settings.settings.cpuBasis
         )
         let image = glyph.map { MenuBarImageRenderer.image(for: $0) }
             ?? MenuBarImageRenderer.iconOnly(symbol: SettingsSymbols.symbol(for: item))

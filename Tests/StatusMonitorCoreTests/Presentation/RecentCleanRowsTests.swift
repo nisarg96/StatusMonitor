@@ -19,25 +19,24 @@ struct RecentCleanRowsTests {
 
     @Test("freed is shown in MB under a GiB and GB above")
     func freedLabel() {
-        #expect(RecentCleanRows.freedLabel(outcome(.standard, delta: 512 * mib)) == "512 MB")
-        #expect(RecentCleanRows.freedLabel(outcome(.standard, delta: 3 * gib / 2)) == "1.5 GB")
+        #expect(RecentCleanRows.freedLabel(outcome(.memory, delta: 512 * mib)) == "512 MB")
+        #expect(RecentCleanRows.freedLabel(outcome(.memory, delta: 3 * gib / 2)) == "1.5 GB")
     }
 
     @Test("a negative delta is shown as nothing freed, not a negative number")
     func negativeDelta() {
-        #expect(RecentCleanRows.freedLabel(outcome(.standard, delta: -mib)) == "0 MB")
+        #expect(RecentCleanRows.freedLabel(outcome(.memory, delta: -mib)) == "0 MB")
     }
 
     @Test("skipped or unmeasured cleans show a dash")
     func dashes() {
-        #expect(RecentCleanRows.freedLabel(outcome(.extreme, delta: nil)) == "—")
-        #expect(RecentCleanRows.freedLabel(outcome(.standard, delta: 5 * mib, skipped: "helper not available")) == "—")
+        #expect(RecentCleanRows.freedLabel(outcome(.memory, delta: nil)) == "—")
+        #expect(RecentCleanRows.freedLabel(outcome(.memory, delta: 5 * mib, skipped: "helper not available")) == "—")
     }
 
-    @Test("type names are Standard and Extreme")
+    @Test("the one clean is named Clean")
     func typeLabels() {
-        #expect(RecentCleanRows.typeLabel(.standard) == "Standard")
-        #expect(RecentCleanRows.typeLabel(.extreme) == "Extreme")
+        #expect(RecentCleanRows.typeLabel(.memory) == "Clean")
     }
 
     @Test("rows keep the order given, with time from the injected formatter")
@@ -45,13 +44,13 @@ struct RecentCleanRowsTests {
         let early = Date(timeIntervalSince1970: 100)
         let late = Date(timeIntervalSince1970: 200)
         let cleans = [
-            RecentClean(date: late, outcome: outcome(.extreme, delta: gib)),
-            RecentClean(date: early, outcome: outcome(.standard, delta: nil))
+            RecentClean(date: late, outcome: outcome(.memory, delta: gib)),
+            RecentClean(date: early, outcome: outcome(.memory, delta: nil))
         ]
         let rows = RecentCleanRows.rows(cleans) { $0 == late ? "10:00" : "09:00" }
         #expect(rows == [
-            RecentCleanRow(time: "10:00", type: "Extreme", freed: "1.0 GB"),
-            RecentCleanRow(time: "09:00", type: "Standard", freed: "—")
+            RecentCleanRow(time: "10:00", type: "Clean", freed: "1.0 GB"),
+            RecentCleanRow(time: "09:00", type: "Clean", freed: "—")
         ])
     }
 }

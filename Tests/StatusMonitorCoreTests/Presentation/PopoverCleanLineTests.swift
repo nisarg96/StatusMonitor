@@ -13,7 +13,7 @@ struct PopoverCleanLineTests {
             availableAfterBytes: freedBytes.map { UInt64($0) }
         )
         let outcome = CleanOutcome(
-            preset: .standard, trigger: "manual", skippedReason: skipped,
+            preset: .memory, trigger: "manual", skippedReason: skipped,
             steps: freedBytes == nil && skipped == nil ? [] : [step]
         )
         return RecentClean(date: now.addingTimeInterval(-minutesAgo * 60), outcome: outcome)

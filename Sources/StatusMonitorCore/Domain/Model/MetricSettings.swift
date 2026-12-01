@@ -6,6 +6,12 @@ public struct MetricSettings: Equatable, Sendable {
     public var showCPU: Bool
     /// How the CPU item shows its value.
     public var cpuMode: CPUDisplayMode
+    /// The unit of the popover's RAM row: GB, or a percentage of physical RAM.
+    public var ramUnit: RAMDisplayUnit
+    /// Whether the RAM value (card and menu bar) shows used or free memory.
+    public var ramBasis: UsageBasis
+    /// Whether the CPU value (card and menu bar) shows used or free CPU.
+    public var cpuBasis: UsageBasis
     /// Whether the network item is shown in the menu bar.
     public var showNetwork: Bool
     /// Whether the download rate is shown on the network item and card. On by default.
@@ -24,7 +30,7 @@ public struct MetricSettings: Equatable, Sendable {
     public var hiddenMenuBarItems: Set<MetricItemID>
     /// User-chosen priority per status bar item. A missing entry uses `MenuBarPriorities.defaultPriority`.
     public var menuBarPriorities: [MetricItemID: MenuBarPriority]
-    /// Off by default. When on, Standard Clean runs automatically once used RAM reaches the threshold.
+    /// Off by default. When on, The Clean runs automatically once used RAM reaches the threshold.
     public var autoCleanEnabled: Bool
     /// Used-RAM percentage that triggers Auto Clean. Always a slider stop from 70 to 100.
     public var autoCleanThresholdPercent: Int {
@@ -48,6 +54,9 @@ public struct MetricSettings: Equatable, Sendable {
      - Parameters:
        - showCPU: Whether the CPU item is shown. Defaults to true.
        - cpuMode: How the CPU item shows its value. Defaults to `.percent`.
+       - ramUnit: The unit of the popover's RAM row. Defaults to `.gigabytes`.
+       - cpuBasis: Whether the CPU value shows used or free CPU. Defaults to `.used`.
+       - ramBasis: Whether the RAM value shows used or free memory. Defaults to `.used`.
        - showNetwork: Whether the network item is shown. Defaults to true.
        - showDownload: Whether the download rate is shown. Defaults to true.
        - showUpload: Whether the upload rate is shown. Defaults to true.
@@ -66,6 +75,9 @@ public struct MetricSettings: Equatable, Sendable {
     public init(
         showCPU: Bool = true,
         cpuMode: CPUDisplayMode = .percent,
+        ramUnit: RAMDisplayUnit = .gigabytes,
+        cpuBasis: UsageBasis = .used,
+        ramBasis: UsageBasis = .used,
         showNetwork: Bool = true,
         showDownload: Bool = true,
         showUpload: Bool = true,
@@ -89,6 +101,9 @@ public struct MetricSettings: Equatable, Sendable {
         self.menuBarPriorities = menuBarPriorities
         self.showCPU = showCPU
         self.cpuMode = cpuMode
+        self.ramUnit = ramUnit
+        self.cpuBasis = cpuBasis
+        self.ramBasis = ramBasis
         self.showNetwork = showNetwork
         self.showDownload = showDownload
         self.showUpload = showUpload

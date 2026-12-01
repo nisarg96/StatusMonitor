@@ -43,7 +43,7 @@ struct MemoryCleanSlotTests {
     @Test("a clean started while the slot is held is skipped")
     func cleanSkippedWhileHeld() {
         let useCase = makeUseCase()
-        let outcome = useCase.withReservedSlot { useCase.clean(.standard, trigger: "manual") }
+        let outcome = useCase.withReservedSlot { useCase.clean(.memory, trigger: "manual") }
         #expect(outcome?.skippedReason != nil)
         #expect(outcome?.steps.isEmpty == true)
     }
