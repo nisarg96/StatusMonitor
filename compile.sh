@@ -7,8 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 CONFIG="${CONFIG:-release}"
 
-swift build -c "$CONFIG"
-BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
+swift build --disable-sandbox -c "$CONFIG"
+BIN_DIR="$(swift build --disable-sandbox -c "$CONFIG" --show-bin-path)"
 
 APP="build/StatusMonitor.app"
 rm -rf "$APP"
