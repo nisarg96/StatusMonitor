@@ -5,9 +5,9 @@
 class Statusmonitor < Formula
   desc "Menu bar monitor for CPU, RAM, network, disk, GPU, battery and temperature"
   homepage "https://github.com/nisarg96/StatusMonitor"
-  url "https://github.com/nisarg96/StatusMonitor/archive/093130a59bbcb0040d1246b60905375c37dc26cd.tar.gz"
+  url "https://github.com/nisarg96/StatusMonitor/archive/refs/tags/v0.1.0.tar.gz"
   version "0.1.0"
-  sha256 "04f18242db89a3ce6a5a41df8b54a9ee34c5f626ae056cc692a12c0834f11dd7"
+  sha256 "7d3eb6f691dd0b75db4247d127782aab34c1232ac961e2a292089d2c47f88665"
   license "MIT"
   head "https://github.com/nisarg96/StatusMonitor.git", branch: "main"
 
