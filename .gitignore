@@ -31,4 +31,3 @@ build/
 *.local.plist
 
 # Local project guide: kept on disk, never committed.
-CLAUDE.md
