@@ -7,7 +7,7 @@ class Statusmonitor < Formula
   homepage "https://github.com/nisarg96/StatusMonitor"
   url "https://github.com/nisarg96/StatusMonitor/archive/refs/tags/v0.1.0.tar.gz"
   version "0.1.0"
-  sha256 "7d3eb6f691dd0b75db4247d127782aab34c1232ac961e2a292089d2c47f88665"
+  sha256 "54ad0d593d4411b50beb5b0d2da89be8a6634309423ab2ce838ffad06bd6c797"
   license "MIT"
   head "https://github.com/nisarg96/StatusMonitor.git", branch: "main"
 
