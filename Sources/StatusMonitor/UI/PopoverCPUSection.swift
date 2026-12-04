@@ -2,7 +2,8 @@ import StatusMonitorCore
 import SwiftUI
 
 /**
- CPU and memory: CPU percent with a bar, used RAM as "used of total" with a bar, and the hoverable CPU chart.
+ CPU and memory: CPU percent with a bar, RAM in the chosen unit with a bar, an optional Quick clean button, and the
+ hoverable CPU chart. The CPU and RAM rows show used or free share, as chosen in Settings.
 
  The total is the Mac's real physical RAM, so it is never a guess.
  */
@@ -28,21 +29,21 @@ struct PopoverCPUSection: View {
     /// Called with the new visibility when the section's checkbox changes.
     let onToggle: (Bool) -> Void
 
-    /// The CPU value text for the basis: "12%" or "88% free".
-    private var cpuText: String {
-        Format.percent(cpuBasis.percent(fromUsed: snapshot.cpuPercent)) + (cpuBasis == .free ? " free" : "")
+    /// The CPU percent for the basis: used CPU, or 100 minus it when showing free.
+    private var cpuShownPercent: Double {
+        cpuBasis.percent(fromUsed: snapshot.cpuPercent)
     }
 
-    /// The bytes the RAM bar and text measure: used memory, or physical RAM minus used memory when showing free.
-    private func shownBytes(_ usedBytes: UInt64) -> UInt64 {
-        ramBasis == .used ? usedBytes : physicalBytes - min(usedBytes, physicalBytes)
+    /// The CPU value text for the basis: "12%" or "88% free".
+    private var cpuText: String {
+        Format.percent(cpuShownPercent) + (cpuBasis == .free ? " free" : "")
     }
 
     var body: some View {
         PopoverSectionCard(title: "CPU and memory", shown: settings.showCPU, onToggle: onToggle) {
             VStack(alignment: .leading, spacing: 8) {
                 PopoverValueRow(label: "CPU", value: cpuText)
-                PopoverBar(fraction: BarFraction.percent(cpuBasis.percent(fromUsed: snapshot.cpuPercent)))
+                PopoverBar(fraction: BarFraction.percent(cpuShownPercent))
                 if let usedBytes = snapshot.memoryUsedBytes,
                    let ramText = RAMReadoutText.text(
                        usedBytes: usedBytes, physicalBytes: physicalBytes, unit: ramUnit, basis: ramBasis
@@ -53,7 +54,10 @@ struct PopoverCPUSection: View {
                         accent: PopoverPalette.color(for: ramAccent)
                     )
                     PopoverBar(
-                        fraction: BarFraction.ratio(used: shownBytes(usedBytes), total: physicalBytes),
+                        fraction: BarFraction.ratio(
+                            used: ramBasis.bytes(fromUsed: usedBytes, physicalBytes: physicalBytes),
+                            total: physicalBytes
+                        ),
                         fill: PopoverPalette.color(for: ramAccent)
                     )
                     if let quickClean {

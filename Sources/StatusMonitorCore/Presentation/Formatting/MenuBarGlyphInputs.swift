@@ -32,11 +32,6 @@ struct MenuBarGlyphInputs: Sendable {
         return basis == .used ? values : values.map { 1 - $0 }
     }
 
-    /// The CPU value text for the basis, without a "free" label: "12%" or "88%".
-    func cpuValueText(_ cpuPercent: Double) -> String {
-        Format.percent(cpuBasis.percent(fromUsed: cpuPercent))
-    }
-
     /// The RAM value text in percent for the basis, without a "free" label: "56%" or "44%".
     func ramPercentText(usedPercent: Double) -> String {
         Format.percent(ramBasis.percent(fromUsed: usedPercent))
@@ -46,8 +41,7 @@ struct MenuBarGlyphInputs: Sendable {
     func ramValueText(usedBytes: UInt64, usedPercent: Double) -> String {
         switch ramUnit {
         case .gigabytes:
-            let shown = ramBasis == .used ? usedBytes : physicalMemoryBytes - min(usedBytes, physicalMemoryBytes)
-            return Format.gib(shown)
+            return Format.gib(ramBasis.bytes(fromUsed: usedBytes, physicalBytes: physicalMemoryBytes))
         case .percent:
             return ramPercentText(usedPercent: usedPercent)
         }

@@ -20,14 +20,12 @@ public enum RAMReadoutText {
         basis: UsageBasis = .used
     ) -> String? {
         guard physicalBytes > 0 else { return nil }
-        let clampedUsed = min(usedBytes, physicalBytes)
-        let freeBytes = physicalBytes - clampedUsed
-        let shownBytes = basis == .used ? clampedUsed : freeBytes
+        let shownBytes = basis.bytes(fromUsed: min(usedBytes, physicalBytes), physicalBytes: physicalBytes)
         switch (unit, basis) {
         case (.gigabytes, .used):
             return "\(Format.gib(usedBytes)) of \(Format.gib(physicalBytes))"
         case (.gigabytes, .free):
-            return "\(Format.gib(freeBytes)) free of \(Format.gib(physicalBytes))"
+            return "\(Format.gib(shownBytes)) free of \(Format.gib(physicalBytes))"
         case (.percent, _):
             let percent = Double(shownBytes) / Double(physicalBytes) * 100
             return "\(Format.percent(percent)) \(basis.rawValue)"
