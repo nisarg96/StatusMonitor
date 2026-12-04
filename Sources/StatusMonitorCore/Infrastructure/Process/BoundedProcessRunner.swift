@@ -2,9 +2,9 @@ import Darwin
 import Foundation
 
 /**
- Runs one child process and stops it at a deadline.
+ Runs one child process and stops it at a deadline, or earlier when an optional `stopWhen` check says so.
 
- Blocks the calling thread, so call it from a background queue. At the deadline the child gets SIGTERM, then
+ Blocks the calling thread, so call it from a background queue. When stopped, the child gets SIGTERM, then
  SIGKILL two seconds later if it has not exited. The termination handler is set before launch, so an exit that
  happens at once is not missed.
  */

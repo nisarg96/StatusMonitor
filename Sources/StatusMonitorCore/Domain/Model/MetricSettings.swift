@@ -30,7 +30,7 @@ public struct MetricSettings: Equatable, Sendable {
     public var hiddenMenuBarItems: Set<MetricItemID>
     /// User-chosen priority per status bar item. A missing entry uses `MenuBarPriorities.defaultPriority`.
     public var menuBarPriorities: [MetricItemID: MenuBarPriority]
-    /// Off by default. When on, The Clean runs automatically once used RAM reaches the threshold.
+    /// Off by default. When on, the Clean runs automatically once used RAM reaches the threshold.
     public var autoCleanEnabled: Bool
     /// Used-RAM percentage that triggers Auto Clean. Always a slider stop from 70 to 100.
     public var autoCleanThresholdPercent: Int {

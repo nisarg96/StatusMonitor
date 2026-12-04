@@ -13,7 +13,7 @@ enum MenuBarGlyphItems {
         let used = inputs.snapshot.cpuPercent
         let alert = inputs.isAlert(used)
         let shown = inputs.cpuBasis.percent(fromUsed: used)
-        let text = inputs.cpuValueText(used)
+        let text = Format.percent(shown)
         switch inputs.style {
         case .bars:
             return .bars(symbol: MetricSymbol.cpu, levels: inputs.shownLevels(.cpu, basis: inputs.cpuBasis),
@@ -29,7 +29,7 @@ enum MenuBarGlyphItems {
     }
 
     /**
-     Builds the CPU item in RAM mode, showing used RAM in GB.
+     Builds the CPU item in RAM mode, showing RAM in the chosen unit and basis.
 
      The value is coloured by the RAM threshold. The CPU icon stays.
 
@@ -53,8 +53,8 @@ enum MenuBarGlyphItems {
     /**
      Builds the RAM item.
 
-     The RAM item shows used RAM as a percentage, or in GB for the sparkline style. Its colour follows the RAM
-     threshold: orange within 10 points below it, red at it.
+     The ring style shows a percentage. The other styles use the chosen RAM unit. Every style follows the RAM basis,
+     used or free. Its colour follows the used-RAM threshold: orange within 10 points below it, red at it.
 
      - Parameters:
        - inputs: The renderer inputs.

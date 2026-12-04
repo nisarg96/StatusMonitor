@@ -25,4 +25,16 @@ public enum UsageBasis: String, CaseIterable, Equatable, Sendable {
     public func percent(fromUsed usedPercent: Double) -> Double {
         self == .used ? usedPercent : 100 - usedPercent
     }
+
+    /**
+     Converts used memory into the bytes this basis shows.
+
+     - Parameters:
+       - usedBytes: Used memory, in bytes. Returned as is for `.used`, even above `physicalBytes`.
+       - physicalBytes: The Mac's physical RAM, in bytes.
+     - Returns: `usedBytes` for `.used`, or physical RAM minus used memory (never below zero) for `.free`.
+     */
+    public func bytes(fromUsed usedBytes: UInt64, physicalBytes: UInt64) -> UInt64 {
+        self == .used ? usedBytes : physicalBytes - min(usedBytes, physicalBytes)
+    }
 }

@@ -4,10 +4,10 @@ import SwiftUI
 /**
  The Clean card.
 
- `onClean` nil hides the Clean button.
+ `onClean` nil hides the Clean now button.
  */
 struct MemoryCleanCards: View {
-    /// Disables the Clean button while a clean runs.
+    /// Disables the Clean now button while a clean runs.
     let isBusy: Bool
     /// Runs the clean, or nil to hide the button.
     let onClean: ((CleanPreset) -> Void)?
